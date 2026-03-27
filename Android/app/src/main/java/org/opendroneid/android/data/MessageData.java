@@ -29,6 +29,11 @@ public class MessageData {
         return time.toString();
     }
 
+    public long getUnixTimeMs() {
+        long msSinceEvent = (SystemClock.elapsedRealtimeNanos() - getTimestamp()) / 1000000L;
+        return System.currentTimeMillis() - msSinceEvent;
+    }
+
     public int getMsgVersion() { return msgVersion; }
     public void setMsgVersion(int msgVersion) { this.msgVersion = msgVersion; }
     public String getMsgVersionAsString() { return String.format(Locale.US ,"v.%d", this.msgVersion); }

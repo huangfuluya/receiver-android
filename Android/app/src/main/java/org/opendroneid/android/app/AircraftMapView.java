@@ -13,7 +13,6 @@ import android.graphics.Color;
 import android.os.Bundle;
 import androidx.annotation.Nullable;
 import android.util.Log;
-import android.util.Pair;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
@@ -21,17 +20,15 @@ import android.view.ViewGroup;
 import android.Manifest;
 import androidx.core.app.ActivityCompat;
 import android.content.pm.PackageManager;
-import com.google.android.gms.maps.CameraUpdateFactory;
-import com.google.android.gms.maps.GoogleMap;
-import com.google.android.gms.maps.model.CameraPosition;
-import com.google.android.gms.maps.OnMapReadyCallback;
-import com.google.android.gms.maps.SupportMapFragment;
-import com.google.android.gms.maps.model.BitmapDescriptorFactory;
-import com.google.android.gms.maps.model.LatLng;
-import com.google.android.gms.maps.model.Marker;
-import com.google.android.gms.maps.model.MarkerOptions;
-import com.google.android.gms.maps.model.Polyline;
-import com.google.android.gms.maps.model.PolylineOptions;
+import com.amap.api.maps.AMap;
+import com.amap.api.maps.CameraUpdateFactory;
+import com.amap.api.maps.SupportMapFragment;
+import com.amap.api.maps.model.CameraPosition;
+import com.amap.api.maps.model.LatLng;
+import com.amap.api.maps.model.Marker;
+import com.amap.api.maps.model.MarkerOptions;
+import com.amap.api.maps.model.Polyline;
+import com.amap.api.maps.model.PolylineOptions;
 import org.opendroneid.android.R;
 import org.opendroneid.android.data.AircraftObject;
 import org.opendroneid.android.data.LocationData;
@@ -40,9 +37,9 @@ import org.opendroneid.android.data.Util;
 import java.util.Collection;
 import java.util.HashMap;
 
-public class AircraftMapView extends SupportMapFragment implements OnMapReadyCallback, GoogleMap.OnMarkerClickListener {
+public class AircraftMapView extends SupportMapFragment implements AMap.OnMarkerClickListener {
     private static final String TAG = "AircraftMapView";
-    private GoogleMap googleMap;
+    private AMap aMap;
     private AircraftViewModel model;
 
     private final HashMap<AircraftObject, MapObserver> aircraftObservers = new HashMap<>();
@@ -88,7 +85,7 @@ public class AircraftMapView extends SupportMapFragment implements OnMapReadyCal
 
             @Override
             public void onChanged(@Nullable AircraftObject object) {
-                if (object == null || object.getLocation() == null || googleMap == null)
+                if (object == null || object.getLocation() == null || aMap == null)
                     return;
                 MapObserver observer = aircraftObservers.get(object);
                 if (observer == null)
@@ -112,11 +109,11 @@ public class AircraftMapView extends SupportMapFragment implements OnMapReadyCal
 
                 last = observer;
 
-                CameraPosition position = googleMap.getCameraPosition();
+                CameraPosition position = aMap.getCameraPosition();
                 if (position.zoom < DESIRED_ZOOM - ALLOWED_ZOOM_MARGIN || position.zoom > DESIRED_ZOOM + ALLOWED_ZOOM_MARGIN)
-                    googleMap.moveCamera(CameraUpdateFactory.newLatLngZoom(ll, DESIRED_ZOOM));
+                    aMap.moveCamera(CameraUpdateFactory.newLatLngZoom(ll, DESIRED_ZOOM));
                 else
-                    googleMap.moveCamera(CameraUpdateFactory.newLatLng(ll));
+                    aMap.moveCamera(CameraUpdateFactory.newLatLng(ll));
             }
         });
     }
@@ -124,7 +121,7 @@ public class AircraftMapView extends SupportMapFragment implements OnMapReadyCal
     @Override
     public boolean onMarkerClick(@NonNull Marker marker) {
 
-        Object tag = marker.getTag();
+        Object tag = marker.getObject();
         if (tag instanceof AircraftObject) {
             model.setActiveAircraft((AircraftObject) tag);
             return true;
@@ -145,8 +142,7 @@ public class AircraftMapView extends SupportMapFragment implements OnMapReadyCal
             aircraft.location.observe(AircraftMapView.this, this);
             aircraft.system.observe(AircraftMapView.this, systemObserver);
             polylineOptions = new PolylineOptions()
-                    .color(Color.RED)
-                    .clickable(true);
+                    .color(Color.RED);
         }
 
         void stop() {
@@ -171,7 +167,7 @@ public class AircraftMapView extends SupportMapFragment implements OnMapReadyCal
             @Override
             public void onChanged(@Nullable SystemData ignore) {
                 SystemData sys = aircraft.getSystem();
-                if (sys == null || googleMap == null)
+                if (sys == null || aMap == null)
                     return;
 
                 // filter out zero data
@@ -183,14 +179,13 @@ public class AircraftMapView extends SupportMapFragment implements OnMapReadyCal
                     String id = "ID missing";
                     if (aircraft.getIdentification1() != null)
                         id = aircraft.getIdentification1().getUasIdAsString();
-                    markerPilot = googleMap.addMarker(
+                    markerPilot = aMap.addMarker(
                             new MarkerOptions()
                                     .alpha(0.5f)
-                                    .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE))
                                     .position(latLng)
                                     .title(sys.getOperatorLocationType().toString() + ": " + id));
                     if (markerPilot != null)
-                        markerPilot.setTag(new Pair<>(aircraft, this));
+                        markerPilot.setObject(aircraft);
                 }
                 if (markerPilot != null)
                     markerPilot.setPosition(latLng);
@@ -201,7 +196,7 @@ public class AircraftMapView extends SupportMapFragment implements OnMapReadyCal
         public void onChanged(@Nullable LocationData ignore) {
             boolean zoom = false;
             LocationData loc = aircraft.getLocation();
-            if (loc == null || googleMap == null || polylineOptions == null)
+            if (loc == null || aMap == null || polylineOptions == null)
                 return;
 
             // filter out zero data
@@ -213,13 +208,13 @@ public class AircraftMapView extends SupportMapFragment implements OnMapReadyCal
                 String id = "ID missing";
                 if (aircraft.getIdentification1() != null)
                     id = aircraft.getIdentification1().getUasIdAsString();
-                marker = googleMap.addMarker(
+                marker = aMap.addMarker(
                         new MarkerOptions()
                                 .alpha(0.5f)
                                 .position(latLng)
                                 .title("aircraft " + id));
                 if (marker != null)
-                    marker.setTag(aircraft);
+                    marker.setObject(aircraft);
                 zoom = true;
             }
 
@@ -228,55 +223,49 @@ public class AircraftMapView extends SupportMapFragment implements OnMapReadyCal
                 polyline.remove();
                 polyline = null;
             }
-            polyline = googleMap.addPolyline(polylineOptions);
+            polyline = aMap.addPolyline(polylineOptions);
 
             marker.setPosition(latLng);
             if (zoom) {
-                googleMap.moveCamera(CameraUpdateFactory.newLatLng(latLng));
+                aMap.moveCamera(CameraUpdateFactory.newLatLng(latLng));
             }
         }
     }
 
     @Override @NonNull
     public View onCreateView(@NonNull LayoutInflater layoutInflater, ViewGroup viewGroup, Bundle bundle) {
-        View view = super.onCreateView(layoutInflater, viewGroup, bundle);
-        getMapAsync(this);
-        return view;
+        return super.onCreateView(layoutInflater, viewGroup, bundle);
     }
 
     @Override
     public void onActivityCreated(Bundle bundle) {
         super.onActivityCreated(bundle);
+        aMap = getMap();
+        if (aMap != null) {
+            aMap.setOnMarkerClickListener(this);
+        }
         setupModel();
-    }
-
-    @Override
-    public void onMapReady(@NonNull GoogleMap googleMap) {
-        if (getActivity() == null)
-            return;
-
-        this.googleMap = googleMap;
         setMapSettings();
     }
 
     public boolean changeMapType(MenuItem item) {
-        if (googleMap == null)
+        if (aMap == null)
             return false;
         if (item.getItemId() == R.id.maptypeHYBRID) {
             item.setChecked(!item.isChecked());
-            googleMap.setMapType(GoogleMap.MAP_TYPE_HYBRID);
+            aMap.setMapType(AMap.MAP_TYPE_NIGHT);
         } else if (item.getItemId() == R.id.maptypeNONE) {
             item.setChecked(!item.isChecked());
-            googleMap.setMapType(GoogleMap.MAP_TYPE_NONE);
+            aMap.setMapType(AMap.MAP_TYPE_BUS);
         } else if (item.getItemId() == R.id.maptypeNORMAL) {
             item.setChecked(!item.isChecked());
-            googleMap.setMapType(GoogleMap.MAP_TYPE_NORMAL);
+            aMap.setMapType(AMap.MAP_TYPE_NORMAL);
         } else if (item.getItemId() == R.id.maptypeSATELLITE) {
             item.setChecked(!item.isChecked());
-            googleMap.setMapType(GoogleMap.MAP_TYPE_SATELLITE);
+            aMap.setMapType(AMap.MAP_TYPE_SATELLITE);
         } else if (item.getItemId() == R.id.maptypeTERRAIN) {
             item.setChecked(!item.isChecked());
-            googleMap.setMapType(GoogleMap.MAP_TYPE_TERRAIN);
+            aMap.setMapType(AMap.MAP_TYPE_NAVI);
         } else {
             return false;
         }
@@ -284,7 +273,7 @@ public class AircraftMapView extends SupportMapFragment implements OnMapReadyCal
     }
 
     public void setMapSettings() {
-        if (getActivity() == null || googleMap == null)
+        if (getActivity() == null || aMap == null)
             return;
 
         if (ActivityCompat.checkSelfPermission(getActivity(), Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
@@ -292,12 +281,12 @@ public class AircraftMapView extends SupportMapFragment implements OnMapReadyCal
             return;
         }
 
-        googleMap.getUiSettings().setMyLocationButtonEnabled(true);
-        googleMap.getUiSettings().setCompassEnabled(true);
-        googleMap.getUiSettings().setMapToolbarEnabled(false);
-        googleMap.getUiSettings().setZoomControlsEnabled(true);
-        googleMap.setMyLocationEnabled(true);
-        googleMap.setMapType(GoogleMap.MAP_TYPE_HYBRID);
-        googleMap.setOnMarkerClickListener(this);
+        aMap.getUiSettings().setMyLocationButtonEnabled(true);
+        aMap.getUiSettings().setCompassEnabled(true);
+        aMap.getUiSettings().setScaleControlsEnabled(true);
+        aMap.getUiSettings().setZoomControlsEnabled(true);
+        aMap.setMyLocationEnabled(true);
+        aMap.setMapType(AMap.MAP_TYPE_NIGHT);
+        aMap.setOnMarkerClickListener(this);
     }
 }

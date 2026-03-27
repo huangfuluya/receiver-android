@@ -48,7 +48,9 @@ public class WiFiBeaconScanner {
     private static final int ScanTimerInterval = 2;
     private static final int[] DRI_CID = {0xFA, 0x0B, 0xBC};
     private static final int VendorTypeLen = 1;
-    private static final int VendorTypeValue = 0x0D;
+    // ASTM uses 0x0D. Some national/profile variants use a different type value while
+    // keeping the same OUI and payload format.
+    private static final int[] VENDOR_TYPE_VALUES = {0x0D, 0x0E};
     private boolean WiFiScanEnabled = true;
     private final OpenDroneIdDataManager dataManager;
     private LogWriter logger;
@@ -109,20 +111,31 @@ public class WiFiBeaconScanner {
         byte[] vendorType = new byte[VendorTypeLen];
         buf.get(vendorType);
         if ((dri_CID[0] & 0xFF) == DRI_CID[0] && (dri_CID[1] & 0xFF) == DRI_CID[1] &&
-                (dri_CID[2] & 0xFF) == DRI_CID[2] && vendorType[0] == VendorTypeValue) {
+            (dri_CID[2] & 0xFF) == DRI_CID[2] && isSupportedVendorType(vendorType[0])) {
             buf.position(DriStartByteOffset);
             buf.get(arr, 0, buf.remaining());
             LogMessageEntry logMessageEntry = new LogMessageEntry();
             long timeNano = SystemClock.elapsedRealtimeNanos();
             String transportType = "Beacon";
-            dataManager.receiveDataWiFiBeacon(arr, scanResult.BSSID, scanResult.BSSID.hashCode(),
-                    scanResult.level, timeNano, logMessageEntry, transportType);
+            boolean parsed = dataManager.receiveDataWiFiBeacon(arr, scanResult.BSSID, scanResult.BSSID.hashCode(),
+                scanResult.level, timeNano, logMessageEntry, transportType);
+            if (!parsed)
+            return;
 
             Log.i(TAG, "Beacon: " + scanResult.BSSID + ": " + Arrays.toString(arr));
             StringBuilder csvLog = logMessageEntry.getMessageLogEntry();
             if (logger != null)
                 logger.logBeacon(logMessageEntry.getMsgVersion(), timeNano, scanResult, arr, transportType, csvLog);
         }
+    }
+
+    private boolean isSupportedVendorType(byte vendorType) {
+        int value = vendorType & 0xFF;
+        for (int supported : VENDOR_TYPE_VALUES) {
+            if (value == supported)
+                return true;
+        }
+        return false;
     }
 
     @RequiresApi(api = Build.VERSION_CODES.M)

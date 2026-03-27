@@ -178,6 +178,21 @@ public class DeviceList extends Fragment {
             textView.setText(String.format("%s", id.getUasIdAsString()));
         }
 
+        private boolean isGbUomIdentification(Identification id) {
+            return id != null
+                    && id.getIdType() == Identification.IdTypeEnum.Serial_Number
+                    && !id.getUasIdAsString().isEmpty();
+        }
+
+        private void setGbUomTextOrUnknown(Identification id) {
+            if (isGbUomIdentification(id)) {
+                setIdText(id);
+            } else {
+                textView.setTextSize(16);
+                textView.setText(getString(R.string.unknown));
+            }
+        }
+
         @Override
         public void bindView(@NonNull ListItem aircraftItem, @NonNull List<Object> payloads) {
             if (getContext() == null)
@@ -188,9 +203,13 @@ public class DeviceList extends Fragment {
             StateListDrawable selectableBackground =
                     FastAdapterUIUtils.getSelectableBackground(getContext(), Color.LTGRAY, true);
             view.setBackground(selectableBackground);
-            Identification id = aircraft.getIdentification1();
-            if (id != null)
-                setIdText(id);
+            Identification id1 = aircraft.getIdentification1();
+            Identification id2 = aircraft.getIdentification2();
+            if (isGbUomIdentification(id1)) {
+                setIdText(id1);
+            } else {
+                setGbUomTextOrUnknown(id2);
+            }
 
             aircraft.connection.observe(DeviceList.this, connectionObserver);
             aircraft.location.observe(DeviceList.this, locationObserver);
@@ -231,6 +250,9 @@ public class DeviceList extends Fragment {
             public void onChanged(Identification identification) {
                 if (identification != null) {
                     Log.w(TAG, "on changed: " + identification.getIdType() + ", " + identification.getUasIdAsString() + ", " + this);
+                    if (!isGbUomIdentification(identification))
+                        return;
+
                     setIdText(identification);
 
                     assert droneIcon != null;

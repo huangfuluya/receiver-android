@@ -86,7 +86,9 @@ public class BluetoothScanner {
             }
 
             LogMessageEntry logMessageEntry = new LogMessageEntry();
-            dataManager.receiveDataBluetooth(bytes, result, logMessageEntry, transportType);
+            boolean parsed = dataManager.receiveDataBluetooth(bytes, result, logMessageEntry, transportType);
+            if (!parsed)
+                return;
 
             StringBuilder csvLog = logMessageEntry.getMessageLogEntry();
             if (logger != null)
@@ -118,7 +120,8 @@ public class BluetoothScanner {
      */
     private static final UUID SERVICE_UUID = UUID.fromString("0000fffa-0000-1000-8000-00805f9b34fb");
     private static final ParcelUuid SERVICE_pUUID = new ParcelUuid(SERVICE_UUID);
-    private static final byte[] OPEN_DRONE_ID_AD_CODE = new byte[]{(byte) 0x0D};
+    private static final byte[] OPEN_DRONE_ID_AD_CODE_ANY = new byte[]{(byte) 0x00};
+    private static final byte[] OPEN_DRONE_ID_AD_CODE_ANY_MASK = new byte[]{(byte) 0x00};
 
     @TargetApi(Build.VERSION_CODES.O)
     public void startScan() {
@@ -129,7 +132,9 @@ public class BluetoothScanner {
         bluetoothLeScanner = bluetoothAdapter.getBluetoothLeScanner();
 
         ScanFilter.Builder builder = new ScanFilter.Builder();
-        builder.setServiceData(SERVICE_pUUID, OPEN_DRONE_ID_AD_CODE);
+        // Keep ASTM Remote ID UUID filtering, but accept any application code to support
+        // protocol variants that reuse the same service UUID with different first-byte markers.
+        builder.setServiceData(SERVICE_pUUID, OPEN_DRONE_ID_AD_CODE_ANY, OPEN_DRONE_ID_AD_CODE_ANY_MASK);
         List<ScanFilter> scanFilters = new ArrayList<>();
         scanFilters.add(builder.build());
 

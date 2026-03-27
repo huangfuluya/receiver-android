@@ -122,4 +122,27 @@
     <string name="nanHelp">Reception of Wi-Fi Neighbor-aware Network remote ID signals is possible only if the device has support for Wi-Fi NaN.&lt;br&gt;
         See the claimed support for this device for this feature in the options menu.&lt;br&gt;</string>
 
+    <string name="uom_information">UOM Information</string>
+    <string name="uom_unique_product_id">UniqueProductId</string>
+    <string name="uom_registration_mark">RegistrationMark</string>
+    <string name="uom_operation_category">OperationCategory</string>
+    <string name="uom_ua_class">UAClass</string>
+    <string name="uom_status">Status</string>
+    <string name="uom_ground_station_lat">GroundStationLat</string>
+    <string name="uom_ground_station_lon">GroundStationLon</string>
+    <string name="uom_ground_station_alt">GroundStationAlt</string>
+    <string name="uom_uom_lat">UOMLat</string>
+    <string name="uom_uom_lon">UOMLon</string>
+    <string name="uom_track_deg">TrackDeg</string>
+    <string name="uom_ground_speed">GroundSpeed</string>
+    <string name="uom_vertical_speed">VerticalSpeed</string>
+    <string name="uom_relative_alt">RelativeAlt</string>
+    <string name="uom_geo_alt">UOMGeoAlt</string>
+    <string name="uom_baro_alt">UOMBaroAlt</string>
+    <string name="uom_hacc_class">HAccClass</string>
+    <string name="uom_vacc_class">VAccClass</string>
+    <string name="uom_sacc_class">SAccClass</string>
+    <string name="uom_tsacc_class">TSAccClass</string>
+    <string name="uom_unix_time_ms">UnixTimeMs</string>
+
 </resources>

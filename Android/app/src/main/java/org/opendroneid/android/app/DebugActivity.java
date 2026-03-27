@@ -47,7 +47,6 @@ import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.Priority;
 import com.google.android.material.snackbar.Snackbar;
 
-import org.opendroneid.android.BuildConfig;
 import org.opendroneid.android.Constants;
 import org.opendroneid.android.PermissionUtils;
 import org.opendroneid.android.R;
@@ -97,15 +96,9 @@ public class DebugActivity extends AppCompatActivity {
         inflater.inflate(R.menu.main_menu, menu);
         mMenuLogItem = menu.findItem(R.id.menu_log);
         mMenuLogItem.setChecked(getLogEnabled());
-        MenuItem mapTypeItem = menu.findItem(R.id.maptype);
+        MenuItem mapTypeItem = menu.findItem(R.id.maptypeHYBRID);
         if (mapTypeItem != null) {
-            mapTypeItem.setVisible(BuildConfig.USE_GOOGLE_MAPS);
-        }
-        if (BuildConfig.USE_GOOGLE_MAPS) {
-            MenuItem hybridItem = menu.findItem(R.id.maptypeHYBRID);
-            if (hybridItem != null) {
-                hybridItem.setChecked(true);
-            }
+            mapTypeItem.setChecked(true);
         }
 
         checkBluetoothSupport(menu);
@@ -189,10 +182,9 @@ public class DebugActivity extends AppCompatActivity {
             showToast(message);
             return true;
         }
-        if (BuildConfig.USE_GOOGLE_MAPS)
-            if (mMapView != null) {
-                return mMapView.changeMapType(item);
-            }
+        if (mMapView != null) {
+            return mMapView.changeMapType(item);
+        }
         return false;
     }
 
@@ -356,23 +348,13 @@ public class DebugActivity extends AppCompatActivity {
         addDeviceList();
 
         FragmentTransaction ft = getSupportFragmentManager().beginTransaction();
-        if (BuildConfig.USE_GOOGLE_MAPS) {
-            ft.replace(R.id.mapView, new AircraftMapView());
-        } else {
-            ft.replace(R.id.mapView, new AircraftOsMapView());
-        }
+        ft.replace(R.id.mapView, new AircraftMapView());
         ft.commitNow();
 
-        if (BuildConfig.USE_GOOGLE_MAPS) {
-            findViewById(R.id.attribution).setVisibility(View.GONE);
-            mMapView = (AircraftMapView) getSupportFragmentManager().findFragmentById(R.id.mapView);
-            if (mMapView != null)
-                mMapView.setMapSettings();
-        } else {
-            AircraftOsMapView mOsMapView = (AircraftOsMapView) getSupportFragmentManager().findFragmentById(R.id.mapView);
-            if (mOsMapView != null)
-                mOsMapView.setMapSettings();
-        }
+        findViewById(R.id.attribution).setVisibility(View.GONE);
+        mMapView = (AircraftMapView) getSupportFragmentManager().findFragmentById(R.id.mapView);
+        if (mMapView != null)
+            mMapView.setMapSettings();
     }
 
     @Override

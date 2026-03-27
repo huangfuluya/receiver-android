@@ -10,15 +10,18 @@ The Open Street Map version of the application can be found on the [Google Plays
 The application continuously scans for Bluetooth advertising/WiFi NAN signals/beacons.
 If any is found matching the specifiers for OpenDroneID signals, it adds that transmitter to a list, will display the location of the drone on a map and can show the detailed content of the OpenDroneID data.
 
+To improve interoperability with profile variants that reuse the same message layout,
+the receiver accepts any application-code byte for BLE service data under the ASTM Remote ID UUID
+and accepts multiple Wi-Fi vendor-type values for the Remote ID OUI.
+The payload decoder also has fallback offset detection to handle framing differences.
+
 ![](images/Screenshot.jpg)
 
 The red marker on the map shows the location of the drone.
 The blue marker the location of the operator/take-off point (if that data field is being received).
 A red line will be drawn to show where the drone has been flying.
 
-The above screenshot shows the application when compiled to use Google Maps.
-By default the application will be compiled to use Open Street Map.
-In this case, the marker icons look a bit different.
+The map provider in this repository is AMap (Gaode).
 
 Please note: The user of this receiver application must always visually verify that the received Open Drone ID signal corresponds to an actual drone seen flying in the air, at the position the signal claims it to be.
 
@@ -28,21 +31,12 @@ To build the application, use Android Studio.
 Import the project (File -> New -> Import Project, or just Open on newer versions of Android Studio) and point to the folder named Android.
 Then Build -> Make Project.
 
-By default the application is setup to use Open Street Map.
-No maps license key is required in this case.
-This mapping service is attributed to the [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
+Before building the source, you need to obtain an AMap API key.
+Without a valid key, the application can still start and process transmitted signals,
+but the map view will not work correctly.
 
-It is possible to compile the application so it uses Google Maps instead.
-In `gradle.properties`, change the `org.gradle.project.map` flag to be either `google_map` or `osm`.
-
-For full functionality when using Google Maps, before building the source, you need to obtain a Google Maps API key.
-Without the key, the application can be started and will pick up transmitted signals and will show those in the list and detailed info views, but the map view will not work.
-The sources are on purpose not delivered with a Google Maps key.
-Please generate your own key as detailed here:
-https://developers.google.com/maps/documentation/android-sdk/get-api-key
-
-Your own generated Google Maps key must be inserted in:
-`Android/app/src/main/res/values/google_maps_api.xml`
+Insert your own generated AMap key in:
+`Android/app/src/main/res/values/amap_api.xml`
 
 ## Transmitter Devices
 

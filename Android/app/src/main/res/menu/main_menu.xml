@@ -23,7 +23,7 @@
         android:id="@+id/log_location"
         android:title="@string/Show_log_location"
         app:showAsAction="never" />
-    <!-- Google Maps Menu -->
+    <!-- Map type menu -->
     <item
         android:id="@+id/maptype"
         android:title="@string/Map_Type"

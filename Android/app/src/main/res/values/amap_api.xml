@@ -1,0 +1,11 @@
+<!--
+ Copyright (C) 2026
+
+ SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!--
+      Replace this placeholder with your own AMap API key before release.
+    -->
+    <string name="amap_api_key" translatable="false">YOUR_AMAP_API_KEY_HERE</string>
+</resources>

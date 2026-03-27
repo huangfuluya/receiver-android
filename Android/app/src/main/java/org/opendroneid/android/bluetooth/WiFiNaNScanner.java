@@ -118,7 +118,9 @@ public class WiFiNaNScanner {
                     String transportType = "NAN";
                     LogMessageEntry logMessageEntry = new LogMessageEntry();
                     long timeNano = SystemClock.elapsedRealtimeNanos();
-                    dataManager.receiveDataNaN(serviceSpecificInfo, peerHandle.hashCode(), timeNano, logMessageEntry, transportType);
+                    boolean parsed = dataManager.receiveDataNaN(serviceSpecificInfo, peerHandle.hashCode(), timeNano, logMessageEntry, transportType);
+                    if (!parsed)
+                        return;
 
                     StringBuilder csvLog = logMessageEntry.getMessageLogEntry();
                     if (logger != null)

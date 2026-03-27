@@ -20,6 +20,7 @@ import org.opendroneid.android.data.SystemData;
 import org.opendroneid.android.data.OperatorIdData;
 import org.opendroneid.android.log.LogMessageEntry;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -44,36 +45,286 @@ public class OpenDroneIdDataManager {
         return aircraft;
     }
 
-    void receiveDataBluetooth(byte[] data, ScanResult result, LogMessageEntry logMessageEntry,
-                              String transportType) {
+    boolean receiveDataBluetooth(byte[] data, ScanResult result, LogMessageEntry logMessageEntry,
+                                 String transportType) {
         String macAddress = result.getDevice().getAddress();
         String macAddressCleaned = macAddress.replace(":", "");
         long macAddressLong = Long.parseLong(macAddressCleaned,16);
 
-        OpenDroneIdParser.Message<?> message =
-                OpenDroneIdParser.parseData(data, 6, result.getTimestampNanos(), logMessageEntry, receiverLocation);
+        OpenDroneIdParser.GbData gbData = parseGbWithFallbackOffsets(
+            data,
+            6,
+            5,
+            1,
+            0
+        );
+        if (gbData != null) {
+            receiveGbData(result.getTimestampNanos(), macAddress, macAddressLong, result.getRssi(),
+                gbData, logMessageEntry, transportType);
+            return true;
+        }
+
+        OpenDroneIdParser.Message<?> message = parseMessageWithFallbackOffsets(
+                data,
+                result.getTimestampNanos(),
+                logMessageEntry,
+                6,
+                1
+        );
         if (message == null)
-            return;
+            return false;
         receiveData(result.getTimestampNanos(), macAddress, macAddressLong, result.getRssi(),
                     message, logMessageEntry, transportType);
+        return true;
     }
 
-    void receiveDataNaN(byte[] data, int peerHash, long timeNano, LogMessageEntry logMessageEntry,
-                        String transportType) {
-        OpenDroneIdParser.Message<?> message =
-                OpenDroneIdParser.parseData(data, 1, timeNano, logMessageEntry, receiverLocation);
+    boolean receiveDataNaN(byte[] data, int peerHash, long timeNano, LogMessageEntry logMessageEntry,
+                           String transportType) {
+        OpenDroneIdParser.GbData gbData = parseGbWithFallbackOffsets(
+            data,
+            0,
+            1
+        );
+        if (gbData != null) {
+            receiveGbData(timeNano, "NaN ID: " + peerHash, peerHash, 0, gbData, logMessageEntry, transportType);
+            return true;
+        }
+
+        OpenDroneIdParser.Message<?> message = parseMessageWithFallbackOffsets(
+                data,
+                timeNano,
+                logMessageEntry,
+                1
+        );
         if (message == null)
-            return;
+            return false;
         receiveData(timeNano, "NaN ID: " + peerHash, peerHash, 0, message, logMessageEntry, transportType);
+        return true;
     }
 
-    void receiveDataWiFiBeacon(byte[] data, String mac, long macLong, int rssi, long timeNano,
-                               LogMessageEntry logMessageEntry, String transportType) {
-        OpenDroneIdParser.Message<?> message =
-                OpenDroneIdParser.parseData(data, 1, timeNano, logMessageEntry, receiverLocation);
+    boolean receiveDataWiFiBeacon(byte[] data, String mac, long macLong, int rssi, long timeNano,
+                                  LogMessageEntry logMessageEntry, String transportType) {
+        OpenDroneIdParser.GbData gbData = parseGbWithFallbackOffsets(
+            data,
+            0,
+            1
+        );
+        if (gbData != null) {
+            receiveGbData(timeNano, mac, macLong, rssi, gbData, logMessageEntry, transportType);
+            return true;
+        }
+
+        OpenDroneIdParser.Message<?> message = parseMessageWithFallbackOffsets(
+                data,
+                timeNano,
+                logMessageEntry,
+                1
+        );
         if (message == null)
-            return;
+            return false;
         receiveData(timeNano, mac, macLong, rssi, message, logMessageEntry, transportType);
+        return true;
+    }
+
+    private OpenDroneIdParser.Message<?> parseMessageWithFallbackOffsets(
+            byte[] data,
+            long timestamp,
+            LogMessageEntry logMessageEntry,
+            int... preferredOffsets
+    ) {
+        if (data == null || data.length < Constants.MAX_MESSAGE_SIZE)
+            return null;
+
+        for (int offset : preferredOffsets) {
+            OpenDroneIdParser.Message<?> message =
+                    OpenDroneIdParser.parseData(data, offset, timestamp, logMessageEntry, receiverLocation);
+            if (message != null)
+                return message;
+        }
+
+        // Fallback: scan for a valid message start.
+        for (int offset = 1; offset <= data.length - Constants.MAX_MESSAGE_SIZE; offset++) {
+            OpenDroneIdParser.Message<?> message =
+                    OpenDroneIdParser.parseData(data, offset, timestamp, logMessageEntry, receiverLocation);
+            if (message != null)
+                return message;
+        }
+
+        return null;
+    }
+
+    private OpenDroneIdParser.GbData parseGbWithFallbackOffsets(byte[] data, int... preferredOffsets) {
+        if (data == null || data.length < 6)
+            return null;
+
+        for (int offset : preferredOffsets) {
+            OpenDroneIdParser.GbData gbData = OpenDroneIdParser.parseGbData(data, offset);
+            if (gbData != null)
+                return gbData;
+        }
+
+        for (int offset = 0; offset <= data.length - 6; offset++) {
+            OpenDroneIdParser.GbData gbData = OpenDroneIdParser.parseGbData(data, offset);
+            if (gbData != null)
+                return gbData;
+        }
+
+        return null;
+    }
+
+    private void receiveGbData(long timeNano, String macAddress, long macAddressLong, int rssi,
+                               OpenDroneIdParser.GbData gbData, LogMessageEntry logMessageEntry,
+                               String transportType) {
+        boolean newAircraft = false;
+        AircraftObject ac = aircraft.get(macAddressLong);
+        if (ac == null) {
+            ac = createNewAircraft(macAddress, macAddressLong);
+            newAircraft = true;
+        }
+
+        long currentTime = System.currentTimeMillis();
+        ac.getConnection().msgDelta = currentTime - ac.getConnection().lastSeen;
+        ac.getConnection().lastSeen = currentTime;
+        ac.getConnection().rssi = rssi;
+        ac.getConnection().transportType = transportType;
+        ac.getConnection().setTimestamp(timeNano);
+        ac.getConnection().setMsgVersion(gbData.versionMinor);
+        ac.connection.setValue(ac.connection.getValue());
+
+        if (newAircraft) {
+            aircraft.put(macAddressLong, ac);
+            callback.onNewAircraft(ac);
+        }
+
+        applyGbDataToAircraft(ac, gbData, timeNano);
+        logMessageEntry.setMsgVersion(gbData.versionMinor);
+    }
+
+    private void applyGbDataToAircraft(AircraftObject ac, OpenDroneIdParser.GbData gbData, long timeNano) {
+        if (gbData.uniqueProductId != null && !gbData.uniqueProductId.isEmpty()) {
+            Identification data = new Identification();
+            data.setMsgCounter(0);
+            data.setTimestamp(timeNano);
+            data.setUaType(15); // Other
+            data.setIdType(1);  // Serial_Number
+            data.setUasId(fixedLengthAscii(gbData.uniqueProductId, Constants.MAX_ID_BYTE_SIZE));
+            ac.identification1.setValue(data);
+        }
+
+        if (gbData.registrationMark != null && !gbData.registrationMark.isEmpty()) {
+            OperatorIdData operatorIdData = new OperatorIdData();
+            operatorIdData.setMsgCounter(0);
+            operatorIdData.setTimestamp(timeNano);
+            operatorIdData.setOperatorIdType(2); // Registration-like identifier
+            operatorIdData.setOperatorId(fixedLengthAscii(gbData.registrationMark, Constants.MAX_ID_BYTE_SIZE));
+            ac.operatorid.setValue(operatorIdData);
+        }
+
+        LocationData locationData = new LocationData();
+        locationData.setMsgCounter(0);
+        locationData.setTimestamp(timeNano);
+        locationData.setHeightType(0);
+
+        if (gbData.status != null)
+            locationData.setStatus(gbData.status);
+        if (gbData.trackDeg != null)
+            locationData.setDirection(gbData.trackDeg);
+        if (gbData.groundSpeed != null)
+            locationData.setSpeedHorizontal(gbData.groundSpeed);
+        if (gbData.verticalSpeed != null)
+            locationData.setSpeedVertical(gbData.verticalSpeed);
+        if (gbData.uasLat != null)
+            locationData.setLatitude(gbData.uasLat);
+        if (gbData.uasLon != null)
+            locationData.setLongitude(gbData.uasLon);
+        if (gbData.uasBaroAlt != null)
+            locationData.setAltitudePressure(gbData.uasBaroAlt);
+        if (gbData.uasGeoAlt != null)
+            locationData.setAltitudeGeodetic(gbData.uasGeoAlt);
+        if (gbData.relativeAlt != null)
+            locationData.setHeight(gbData.relativeAlt);
+        if (gbData.hacc != null)
+            locationData.setHorizontalAccuracy(gbData.hacc);
+        if (gbData.vacc != null) {
+            locationData.setVerticalAccuracy(gbData.vacc);
+            locationData.setBaroAccuracy(gbData.vacc);
+        }
+        if (gbData.sacc != null)
+            locationData.setSpeedAccuracy(gbData.sacc);
+        if (gbData.tacc != null)
+            locationData.setTimeAccuracy(mapGbTimestampAccuracyToSeconds(gbData.tacc));
+        if (gbData.unixTimeMs != null)
+            locationData.setLocationTimestamp((gbData.unixTimeMs / 100L) % 36000L);
+
+        if (receiverLocation != null && gbData.uasLat != null && gbData.uasLon != null) {
+            android.location.Location droneLoc = new android.location.Location("");
+            droneLoc.setLatitude(gbData.uasLat);
+            droneLoc.setLongitude(gbData.uasLon);
+            locationData.setDistance(receiverLocation.distanceTo(droneLoc));
+        }
+        ac.location.setValue(locationData);
+
+        SystemData systemData = new SystemData();
+        systemData.setMsgCounter(0);
+        systemData.setTimestamp(timeNano);
+
+        if (gbData.stationLocType != null)
+            systemData.setOperatorLocationType(gbData.stationLocType);
+        if (gbData.stationLat != null)
+            systemData.setOperatorLatitude(gbData.stationLat);
+        if (gbData.stationLon != null)
+            systemData.setOperatorLongitude(gbData.stationLon);
+        if (gbData.stationGeoAlt != null)
+            systemData.setOperatorAltitudeGeo(gbData.stationGeoAlt);
+
+        systemData.setClassificationType(1);
+        if (gbData.operationCategory != null)
+            systemData.setCategory(gbData.operationCategory);
+        if (gbData.uasClass != null)
+            systemData.setClassValue(gbData.uasClass);
+
+        if (gbData.unixTimeMs != null) {
+            long timestampSeconds = gbData.unixTimeMs / 1000L;
+            long gbEpochSeconds = timestampSeconds - 1546300800L;
+            if (gbEpochSeconds < 0)
+                gbEpochSeconds = 0;
+            systemData.setSystemTimestamp(gbEpochSeconds);
+        }
+
+        ac.system.setValue(systemData);
+    }
+
+    private static byte[] fixedLengthAscii(String value, int maxLen) {
+        byte[] src = value.getBytes(StandardCharsets.US_ASCII);
+        if (src.length <= maxLen)
+            return src;
+
+        byte[] trimmed = new byte[maxLen];
+        System.arraycopy(src, 0, trimmed, 0, maxLen);
+        return trimmed;
+    }
+
+    private static double mapGbTimestampAccuracyToSeconds(int gbClass) {
+        switch (gbClass) {
+            case 1:
+                return 0.5;
+            case 2:
+                return 0.2;
+            case 3:
+                return 0.1;
+            case 4:
+                return 0.05;
+            case 5:
+                return 0.03;
+            case 6:
+                return 0.02;
+            case 7:
+                return 0.015;
+            case 8:
+                return 0.01;
+            default:
+                return 0.0;
+        }
     }
 
     @SuppressWarnings("unchecked")

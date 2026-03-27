@@ -11,6 +11,7 @@ import androidx.annotation.NonNull;
 import android.util.Log;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import org.opendroneid.android.Constants;
 import org.opendroneid.android.log.LogMessageEntry;
@@ -18,6 +19,9 @@ import org.opendroneid.android.log.LogMessageEntry;
 public class OpenDroneIdParser {
     private static final String TAG = "OpenDroneIdParser";
     private static final String DELIM = Constants.DELIM;
+    private static final int UOM_GB_DATA_TYPE = 0xFF;
+    private static final int UOM_GB_MIN_PACKET_LEN = 6;
+    private static final int UOM_GB_MAX_IDENTIFIER_BYTES = 3;
 
     public enum Type {
         BASIC_ID(0),
@@ -649,5 +653,260 @@ public class OpenDroneIdParser {
         byteBuffer = ByteBuffer.wrap(payload, offset + 1 + 2, messagePack.messageSize*messagePack.messagesInPack);
         byteBuffer.get(messagePack.messages, 0, messagePack.messageSize * messagePack.messagesInPack);
         return messagePack;
+    }
+
+    public static class GbData {
+        public int versionMinor;
+
+        public String uniqueProductId;
+        public String registrationMark;
+
+        public Integer operationCategory;
+        public Integer uasClass;
+        public Integer stationLocType;
+
+        public Double stationLon;
+        public Double stationLat;
+        public Double stationGeoAlt;
+
+        public Double uasLon;
+        public Double uasLat;
+        public Double trackDeg;
+        public Double groundSpeed;
+        public Double relativeAlt;
+        public Double verticalSpeed;
+        public Double uasGeoAlt;
+        public Double uasBaroAlt;
+
+        public Integer status;
+        public Integer coordinateSystem;
+        public Integer hacc;
+        public Integer vacc;
+        public Integer sacc;
+
+        public Long unixTimeMs;
+        public Integer tacc;
+    }
+
+    static GbData parseGbData(byte[] payload, int offset) {
+        if (payload == null || offset < 0 || payload.length < offset + UOM_GB_MIN_PACKET_LEN)
+            return null;
+
+        final int dataType = payload[offset] & 0xFF;
+        if (dataType != UOM_GB_DATA_TYPE)
+            return null;
+
+        final int versionByte = payload[offset + 1] & 0xFF;
+        if ((versionByte & 0xE0) != 0x20)
+            return null;
+
+        final int contentLen = payload[offset + 2] & 0xFF;
+        if (contentLen > 200)
+            return null;
+
+        byte[] identifier = new byte[UOM_GB_MAX_IDENTIFIER_BYTES];
+        int idBytes = 0;
+        int idPos = offset + 3;
+        while (idBytes < UOM_GB_MAX_IDENTIFIER_BYTES) {
+            if (idPos + idBytes >= payload.length)
+                return null;
+            final byte id = payload[idPos + idBytes];
+            identifier[idBytes++] = id;
+            if ((id & 0x01) == 0)
+                break;
+        }
+
+        if (idBytes <= 0 || idBytes > UOM_GB_MAX_IDENTIFIER_BYTES)
+            return null;
+
+        final int itemsOffset = idPos + idBytes;
+        if (itemsOffset + contentLen > payload.length)
+            return null;
+
+        ByteBuffer byteBuffer = ByteBuffer.wrap(payload, itemsOffset, contentLen).order(ByteOrder.LITTLE_ENDIAN);
+        GbData gb = new GbData();
+        gb.versionMinor = versionByte & 0x1F;
+
+        for (int item = 1; item <= 21; item++) {
+            if (!isGbItemPresent(identifier, idBytes, item))
+                continue;
+
+            switch (item) {
+                case 1:
+                    if (byteBuffer.remaining() < 20)
+                        return null;
+                    gb.uniqueProductId = readAscii(byteBuffer, 20);
+                    break;
+                case 2:
+                    if (byteBuffer.remaining() < 8)
+                        return null;
+                    gb.registrationMark = readAscii(byteBuffer, 8);
+                    break;
+                case 3:
+                    if (byteBuffer.remaining() < 1)
+                        return null;
+                    gb.operationCategory = byteBuffer.get() & 0xFF;
+                    break;
+                case 4:
+                    if (byteBuffer.remaining() < 1)
+                        return null;
+                    gb.uasClass = byteBuffer.get() & 0xFF;
+                    break;
+                case 5:
+                    if (byteBuffer.remaining() < 1)
+                        return null;
+                    gb.stationLocType = byteBuffer.get() & 0xFF;
+                    break;
+                case 6:
+                    if (byteBuffer.remaining() < 8)
+                        return null;
+                    gb.stationLon = (byteBuffer.getInt()) * LAT_LONG_MULTIPLIER;
+                    gb.stationLat = (byteBuffer.getInt()) * LAT_LONG_MULTIPLIER;
+                    break;
+                case 7:
+                    if (byteBuffer.remaining() < 2)
+                        return null;
+                    gb.stationGeoAlt = decodeAltitudeFrom1000Offset(byteBuffer.getShort() & 0xFFFF);
+                    break;
+                case 8:
+                    if (byteBuffer.remaining() < 8)
+                        return null;
+                    gb.uasLon = (byteBuffer.getInt()) * LAT_LONG_MULTIPLIER;
+                    gb.uasLat = (byteBuffer.getInt()) * LAT_LONG_MULTIPLIER;
+                    break;
+                case 9:
+                    if (byteBuffer.remaining() < 2)
+                        return null;
+                    gb.trackDeg = decodeTenths(byteBuffer.getShort() & 0xFFFF);
+                    break;
+                case 10:
+                    if (byteBuffer.remaining() < 2)
+                        return null;
+                    gb.groundSpeed = decodeTenths(byteBuffer.getShort() & 0xFFFF);
+                    break;
+                case 11:
+                    if (byteBuffer.remaining() < 2)
+                        return null;
+                    gb.relativeAlt = decodeAltitudeFrom9000Offset(byteBuffer.getShort() & 0xFFFF);
+                    break;
+                case 12:
+                    if (byteBuffer.remaining() < 1)
+                        return null;
+                    gb.verticalSpeed = decodeVerticalSpeed(byteBuffer.get() & 0xFF);
+                    break;
+                case 13:
+                    if (byteBuffer.remaining() < 2)
+                        return null;
+                    gb.uasGeoAlt = decodeAltitudeFrom1000Offset(byteBuffer.getShort() & 0xFFFF);
+                    break;
+                case 14:
+                    if (byteBuffer.remaining() < 2)
+                        return null;
+                    gb.uasBaroAlt = decodeAltitudeFrom1000Offset(byteBuffer.getShort() & 0xFFFF);
+                    break;
+                case 15:
+                    if (byteBuffer.remaining() < 1)
+                        return null;
+                    gb.status = byteBuffer.get() & 0xFF;
+                    break;
+                case 16:
+                    if (byteBuffer.remaining() < 1)
+                        return null;
+                    gb.coordinateSystem = byteBuffer.get() & 0xFF;
+                    break;
+                case 17:
+                    if (byteBuffer.remaining() < 1)
+                        return null;
+                    gb.hacc = byteBuffer.get() & 0xFF;
+                    break;
+                case 18:
+                    if (byteBuffer.remaining() < 1)
+                        return null;
+                    gb.vacc = byteBuffer.get() & 0xFF;
+                    break;
+                case 19:
+                    if (byteBuffer.remaining() < 1)
+                        return null;
+                    gb.sacc = byteBuffer.get() & 0xFF;
+                    break;
+                case 20:
+                    if (byteBuffer.remaining() < 6)
+                        return null;
+                    gb.unixTimeMs = readLe48(byteBuffer);
+                    break;
+                case 21:
+                    if (byteBuffer.remaining() < 1)
+                        return null;
+                    gb.tacc = byteBuffer.get() & 0xFF;
+                    break;
+                default:
+                    return null;
+            }
+        }
+
+        if (byteBuffer.remaining() != 0)
+            return null;
+
+        return gb;
+    }
+
+    private static boolean isGbItemPresent(byte[] id, int idBytes, int item) {
+        if (item < 1 || item > 21)
+            return false;
+
+        int byteIndex = (item - 1) / 7;
+        if (byteIndex >= idBytes)
+            return false;
+
+        int bitInGroup = (item - 1) % 7;
+        int mask = 0x80 >> bitInGroup;
+        return (id[byteIndex] & mask) != 0;
+    }
+
+    private static String readAscii(ByteBuffer byteBuffer, int length) {
+        byte[] value = new byte[length];
+        byteBuffer.get(value, 0, length);
+
+        int end = length;
+        while (end > 0 && value[end - 1] == 0)
+            end--;
+
+        return new String(value, 0, end, StandardCharsets.US_ASCII);
+    }
+
+    private static Double decodeTenths(int raw) {
+        if (raw == 0xFFFF)
+            return null;
+        return raw / 10.0;
+    }
+
+    private static Double decodeAltitudeFrom1000Offset(int raw) {
+        if (raw == 0)
+            return null;
+        return (raw / 2.0) - 1000.0;
+    }
+
+    private static Double decodeAltitudeFrom9000Offset(int raw) {
+        if (raw == 0)
+            return null;
+        return (raw / 2.0) - 9000.0;
+    }
+
+    private static Double decodeVerticalSpeed(int raw) {
+        if (raw == 0xFF)
+            return null;
+
+        int magnitude = raw & 0x7F;
+        double value = magnitude / 2.0;
+        boolean down = (raw & 0x80) != 0;
+        return down ? -value : value;
+    }
+
+    private static long readLe48(ByteBuffer byteBuffer) {
+        long value = 0;
+        for (int i = 0; i < 6; i++) {
+            value |= ((long) byteBuffer.get() & 0xFFL) << (8 * i);
+        }
+        return value;
     }
 }
