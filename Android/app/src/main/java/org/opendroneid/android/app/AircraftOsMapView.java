@@ -38,14 +38,16 @@ import org.opendroneid.android.data.SystemData;
 import org.opendroneid.android.data.Util;
 import org.osmdroid.api.IMapController;
 import org.osmdroid.config.Configuration;
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
+import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase;
 import org.osmdroid.util.GeoPoint;
+import org.osmdroid.util.MapTileIndex;
 import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.Marker;
 import org.osmdroid.views.overlay.Polyline;
 import org.osmdroid.views.overlay.compass.CompassOverlay;
 import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -53,10 +55,31 @@ import java.util.List;
 import java.util.Objects;
 
 public class AircraftOsMapView extends Fragment {
-    private final double P_TOKYO_LATITUDE = 35.681167;
-    private final double P_TOKYO_LONGITUDE = 139.767052;
-    private final double P_DEFAULT_LATITUDE = 0;
-    private final double P_DEFAULT_LONGITUDE = 0;
+    private static final double P_DEFAULT_LATITUDE = 39.9042;   // Beijing
+    private static final double P_DEFAULT_LONGITUDE = 116.4074; // Beijing
+    private static final double P_DEFAULT_ZOOM = 5.0;
+
+    private static final OnlineTileSourceBase GAODE_TILE_SOURCE = new OnlineTileSourceBase(
+            "GAODE",
+            3,
+            20,
+            256,
+            ".png",
+            new String[] {
+                    "https://webrd01.is.autonavi.com/appmaptile?",
+                    "https://webrd02.is.autonavi.com/appmaptile?",
+                    "https://webrd03.is.autonavi.com/appmaptile?",
+                    "https://webrd04.is.autonavi.com/appmaptile?"
+            }) {
+        @Override
+        public String getTileURLString(long pMapTileIndex) {
+            return getBaseUrl() +
+                    "x=" + MapTileIndex.getX(pMapTileIndex) +
+                    "&y=" + MapTileIndex.getY(pMapTileIndex) +
+                    "&z=" + MapTileIndex.getZoom(pMapTileIndex) +
+                    "&lang=zh_cn&size=1&scale=1&style=7";
+        }
+    };
 
     private static final String TAG = "AircraftOsvMapView";
     private Context context;
@@ -156,11 +179,18 @@ public class AircraftOsMapView extends Fragment {
     public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         Log.d(TAG, "onViewCreated()");
-        context = getContext();
+        context = requireContext().getApplicationContext();
         Configuration.getInstance().load(context, PreferenceManager.getDefaultSharedPreferences(context));
+        Configuration.getInstance().setUserAgentValue(context.getPackageName());
+        File osmdroidBasePath = new File(context.getCacheDir(), "osmdroid");
+        File osmdroidTileCache = new File(osmdroidBasePath, "tiles");
+        Configuration.getInstance().setOsmdroidBasePath(osmdroidBasePath);
+        Configuration.getInstance().setOsmdroidTileCache(osmdroidTileCache);
 
         osvMap = view.findViewById(R.id.map);
-        osvMap.setTileSource(TileSourceFactory.MAPNIK);
+        osvMap.setTileSource(GAODE_TILE_SOURCE);
+        osvMap.setTilesScaledToDpi(true);
+        osvMap.setUseDataConnection(true);
         osvMap.setMultiTouchControls(true);
 
         MyLocationNewOverlay myLocationoverlay = new MyLocationNewOverlay(osvMap);
@@ -174,7 +204,7 @@ public class AircraftOsMapView extends Fragment {
         osvMap.getOverlays().add(compassOverlay);
 
         IMapController mapController = osvMap.getController();
-        mapController.setZoom(3.0);
+        mapController.setZoom(P_DEFAULT_ZOOM);
         GeoPoint centerPoint = new GeoPoint(P_DEFAULT_LATITUDE, P_DEFAULT_LONGITUDE);
         mapController.animateTo(centerPoint);
 

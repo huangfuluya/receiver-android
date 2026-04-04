@@ -79,7 +79,12 @@ public class DeviceDetailFragment extends DialogFragment {
         if (messageData == null) {
             return;
         }
-        unixTimeMs.setText(String.valueOf(messageData.getUnixTimeMs()));
+        Long sourceUnixTimeMs = messageData.getSourceUnixTimeMs();
+        if (sourceUnixTimeMs != null && sourceUnixTimeMs > 0) {
+            unixTimeMs.setText(String.valueOf(sourceUnixTimeMs));
+        } else {
+            unixTimeMs.setText(String.valueOf(messageData.getUnixTimeMs()));
+        }
     }
 
     @Override

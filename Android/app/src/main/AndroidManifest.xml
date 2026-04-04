@@ -30,10 +30,6 @@
 
         <uses-library android:name="org.apache.http.legacy" android:required="false"/>
 
-           <!--
-               高德地图 API Key 定义在字符串资源中（res/values/amap_api.xml）。
-               发布前请使用你自己的高德 Key。
-           -->
         <activity
             android:name=".app.DebugActivity"
             android:screenOrientation="portrait"
@@ -43,9 +39,5 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <meta-data
-            android:name="com.amap.api.v2.apikey"
-            android:value="@string/amap_api_key" />
     </application>
 </manifest>

@@ -82,7 +82,7 @@ public class DebugActivity extends AppCompatActivity {
     public static final String SHARED_PREF_ENABLE_LOG = "EnableLog";
     private MenuItem mMenuLogItem;
 
-    private AircraftMapView mMapView;
+    private AircraftOsMapView mMapView;
 
     private File loggerFile;
     private LogWriter logger;
@@ -96,9 +96,9 @@ public class DebugActivity extends AppCompatActivity {
         inflater.inflate(R.menu.main_menu, menu);
         mMenuLogItem = menu.findItem(R.id.menu_log);
         mMenuLogItem.setChecked(getLogEnabled());
-        MenuItem mapTypeItem = menu.findItem(R.id.maptypeHYBRID);
+        MenuItem mapTypeItem = menu.findItem(R.id.maptype);
         if (mapTypeItem != null) {
-            mapTypeItem.setChecked(true);
+            mapTypeItem.setVisible(false);
         }
 
         checkBluetoothSupport(menu);
@@ -181,9 +181,6 @@ public class DebugActivity extends AppCompatActivity {
                 message = getString(R.string.Logging_not_activated);
             showToast(message);
             return true;
-        }
-        if (mMapView != null) {
-            return mMapView.changeMapType(item);
         }
         return false;
     }
@@ -348,11 +345,11 @@ public class DebugActivity extends AppCompatActivity {
         addDeviceList();
 
         FragmentTransaction ft = getSupportFragmentManager().beginTransaction();
-        ft.replace(R.id.mapView, new AircraftMapView());
+        ft.replace(R.id.mapView, new AircraftOsMapView());
         ft.commitNow();
 
-        findViewById(R.id.attribution).setVisibility(View.GONE);
-        mMapView = (AircraftMapView) getSupportFragmentManager().findFragmentById(R.id.mapView);
+        findViewById(R.id.attribution).setVisibility(View.VISIBLE);
+        mMapView = (AircraftOsMapView) getSupportFragmentManager().findFragmentById(R.id.mapView);
         if (mMapView != null)
             mMapView.setMapSettings();
     }

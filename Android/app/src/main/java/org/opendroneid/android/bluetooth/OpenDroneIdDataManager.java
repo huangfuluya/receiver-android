@@ -28,6 +28,13 @@ public class OpenDroneIdDataManager {
     public final ConcurrentHashMap<Long, AircraftObject> aircraft = new ConcurrentHashMap<>();
 
     private static final String TAG = "OpenDroneIdDataManager";
+    private static final int GB_MIN_PACKET_LEN = 6;
+    private static final int GB_MAX_CONTENT_LEN = 200;
+    private static final int GB_MAX_IDENTIFIER_BYTES = 3;
+    private static final int GB_MAX_PACKET_LEN = 3 + GB_MAX_IDENTIFIER_BYTES + GB_MAX_CONTENT_LEN;
+    private static final long GB_LEGACY_REASSEMBLY_TIMEOUT_NS = 3_000_000_000L;
+
+    private final ConcurrentHashMap<Long, GbLegacyReassemblyState> gbLegacyReassembly = new ConcurrentHashMap<>();
 
     public android.location.Location receiverLocation;
 
@@ -39,6 +46,34 @@ public class OpenDroneIdDataManager {
 
     public OpenDroneIdDataManager(Callback callback) {
         this.callback = callback;
+    }
+
+    private static final class GbLegacyReassemblyState {
+        byte[] packet = new byte[0];
+        int expectedLen = 0;
+        int collectedLen = 0;
+        int payloadOffset = -1;
+        int lastCounter = -1;
+        int expectedCounter = -1;
+        long lastUpdateNs = 0;
+
+        boolean isActive() {
+            return expectedLen > 0 && payloadOffset >= 0;
+        }
+
+        boolean isComplete() {
+            return isActive() && collectedLen >= expectedLen;
+        }
+
+        void reset() {
+            packet = new byte[0];
+            expectedLen = 0;
+            collectedLen = 0;
+            payloadOffset = -1;
+            lastCounter = -1;
+            expectedCounter = -1;
+            lastUpdateNs = 0;
+        }
     }
 
     public ConcurrentHashMap<Long, AircraftObject> getAircraft() {
@@ -59,8 +94,20 @@ public class OpenDroneIdDataManager {
             0
         );
         if (gbData != null) {
+            gbLegacyReassembly.remove(macAddressLong);
             receiveGbData(result.getTimestampNanos(), macAddress, macAddressLong, result.getRssi(),
                 gbData, logMessageEntry, transportType);
+            return true;
+        }
+
+        OpenDroneIdParser.GbData reassembledGbData = parseGbFromBluetoothLegacyChunks(
+            data,
+            macAddressLong,
+            result.getTimestampNanos()
+        );
+        if (reassembledGbData != null) {
+            receiveGbData(result.getTimestampNanos(), macAddress, macAddressLong, result.getRssi(),
+                reassembledGbData, logMessageEntry, transportType);
             return true;
         }
 
@@ -154,7 +201,7 @@ public class OpenDroneIdDataManager {
     }
 
     private OpenDroneIdParser.GbData parseGbWithFallbackOffsets(byte[] data, int... preferredOffsets) {
-        if (data == null || data.length < 6)
+        if (data == null || data.length < GB_MIN_PACKET_LEN)
             return null;
 
         for (int offset : preferredOffsets) {
@@ -163,13 +210,181 @@ public class OpenDroneIdDataManager {
                 return gbData;
         }
 
-        for (int offset = 0; offset <= data.length - 6; offset++) {
+        for (int offset = 0; offset <= data.length - GB_MIN_PACKET_LEN; offset++) {
             OpenDroneIdParser.GbData gbData = OpenDroneIdParser.parseGbData(data, offset);
             if (gbData != null)
                 return gbData;
         }
 
         return null;
+    }
+
+    private OpenDroneIdParser.GbData parseGbFromBluetoothLegacyChunks(byte[] data,
+                                                                       long macAddressLong,
+                                                                       long timestampNanos) {
+        if (data == null || data.length < GB_MIN_PACKET_LEN)
+            return null;
+
+        GbLegacyReassemblyState state = gbLegacyReassembly.computeIfAbsent(macAddressLong,
+            ignored -> new GbLegacyReassemblyState());
+
+        if (state.isActive() && state.lastUpdateNs > 0 &&
+            timestampNanos - state.lastUpdateNs > GB_LEGACY_REASSEMBLY_TIMEOUT_NS) {
+            state.reset();
+        }
+
+        int startOffset = findGbPacketStartOffset(data);
+        if (startOffset >= 0) {
+            startGbLegacyReassembly(state, data, startOffset, timestampNanos);
+            if (state.isComplete()) {
+                OpenDroneIdParser.GbData gbData = OpenDroneIdParser.parseGbData(state.packet, 0);
+                state.reset();
+                return gbData;
+            }
+            return null;
+        }
+
+        if (!state.isActive())
+            return null;
+
+        if (state.payloadOffset >= data.length) {
+            state.reset();
+            return null;
+        }
+
+        int counter = (state.payloadOffset > 0) ? (data[state.payloadOffset - 1] & 0xFF) : -1;
+
+        if (state.expectedCounter >= 0) {
+            if (counter == state.lastCounter) {
+                // Duplicate advertising event on another channel. Ignore.
+                return null;
+            }
+            if (counter != state.expectedCounter) {
+                state.reset();
+                return null;
+            }
+        }
+
+        int chunkLen = data.length - state.payloadOffset;
+        appendGbLegacyChunk(state, data, state.payloadOffset, chunkLen, counter, timestampNanos);
+
+        if (!state.isComplete())
+            return null;
+
+        OpenDroneIdParser.GbData gbData = OpenDroneIdParser.parseGbData(state.packet, 0);
+        state.reset();
+        return gbData;
+    }
+
+    private static int findGbPacketStartOffset(byte[] data) {
+        if (data.length >= 7 &&
+            (data[1] & 0xFF) == 0x16 &&
+            (data[2] & 0xFF) == 0xFA &&
+            (data[3] & 0xFF) == 0xFF &&
+            (data[4] & 0xFF) == 0x0D &&
+            looksLikeGbPacketStart(data, 6)) {
+            return 6;
+        }
+
+        for (int offset = 0; offset <= data.length - GB_MIN_PACKET_LEN; offset++) {
+            if (looksLikeGbPacketStart(data, offset))
+                return offset;
+        }
+
+        return -1;
+    }
+
+    private static boolean looksLikeGbPacketStart(byte[] data, int offset) {
+        if (offset < 0 || data.length < offset + GB_MIN_PACKET_LEN)
+            return false;
+
+        int dataType = data[offset] & 0xFF;
+        int versionByte = data[offset + 1] & 0xFF;
+        int contentLen = data[offset + 2] & 0xFF;
+
+        if (dataType != 0xFF)
+            return false;
+        if ((versionByte & 0xE0) != 0x20)
+            return false;
+        if (!(contentLen > 0 && contentLen <= GB_MAX_CONTENT_LEN))
+            return false;
+
+        // Current transmitter always uses 3 identifier bytes with extension bits: 1,1,0.
+        int id1 = data[offset + 3] & 0x01;
+        int id2 = data[offset + 4] & 0x01;
+        int id3 = data[offset + 5] & 0x01;
+        return id1 == 1 && id2 == 1 && id3 == 0;
+    }
+
+    private static void startGbLegacyReassembly(GbLegacyReassemblyState state,
+                                                 byte[] data,
+                                                 int offset,
+                                                 long timestampNanos) {
+        int idBytes = computeGbIdentifierLength(data, offset);
+        if (idBytes <= 0) {
+            state.reset();
+            return;
+        }
+
+        int contentLen = data[offset + 2] & 0xFF;
+        int expectedLen = 3 + idBytes + contentLen;
+        if (expectedLen < GB_MIN_PACKET_LEN || expectedLen > GB_MAX_PACKET_LEN) {
+            state.reset();
+            return;
+        }
+
+        state.packet = new byte[expectedLen];
+        state.expectedLen = expectedLen;
+        state.collectedLen = 0;
+        state.payloadOffset = offset;
+
+        int counter = (offset > 0) ? (data[offset - 1] & 0xFF) : -1;
+        state.lastCounter = counter;
+        state.expectedCounter = (counter >= 0) ? ((counter + 1) & 0xFF) : -1;
+        state.lastUpdateNs = timestampNanos;
+
+        int chunkLen = data.length - offset;
+        appendGbLegacyChunk(state, data, offset, chunkLen, counter, timestampNanos);
+    }
+
+    private static int computeGbIdentifierLength(byte[] data, int offset) {
+        int idPos = offset + 3;
+        int idBytes = 0;
+        while (idBytes < GB_MAX_IDENTIFIER_BYTES) {
+            int idx = idPos + idBytes;
+            if (idx >= data.length)
+                return -1;
+            int id = data[idx] & 0xFF;
+            idBytes++;
+            if ((id & 0x01) == 0)
+                break;
+        }
+        if (idBytes <= 0 || idBytes > GB_MAX_IDENTIFIER_BYTES)
+            return -1;
+        return idBytes;
+    }
+
+    private static void appendGbLegacyChunk(GbLegacyReassemblyState state,
+                                             byte[] data,
+                                             int offset,
+                                             int chunkLen,
+                                             int counter,
+                                             long timestampNanos) {
+        if (!state.isActive() || chunkLen <= 0)
+            return;
+
+        int copyLen = Math.min(chunkLen, state.expectedLen - state.collectedLen);
+        if (copyLen <= 0)
+            return;
+
+        System.arraycopy(data, offset, state.packet, state.collectedLen, copyLen);
+        state.collectedLen += copyLen;
+        state.lastUpdateNs = timestampNanos;
+
+        if (counter >= 0) {
+            state.lastCounter = counter;
+            state.expectedCounter = (counter + 1) & 0xFF;
+        }
     }
 
     private void receiveGbData(long timeNano, String macAddress, long macAddressLong, int rssi,
@@ -205,6 +420,8 @@ public class OpenDroneIdDataManager {
             Identification data = new Identification();
             data.setMsgCounter(0);
             data.setTimestamp(timeNano);
+            if (gbData.unixTimeMs != null)
+                data.setSourceUnixTimeMs(gbData.unixTimeMs);
             data.setUaType(15); // Other
             data.setIdType(1);  // Serial_Number
             data.setUasId(fixedLengthAscii(gbData.uniqueProductId, Constants.MAX_ID_BYTE_SIZE));
@@ -215,6 +432,8 @@ public class OpenDroneIdDataManager {
             OperatorIdData operatorIdData = new OperatorIdData();
             operatorIdData.setMsgCounter(0);
             operatorIdData.setTimestamp(timeNano);
+            if (gbData.unixTimeMs != null)
+                operatorIdData.setSourceUnixTimeMs(gbData.unixTimeMs);
             operatorIdData.setOperatorIdType(2); // Registration-like identifier
             operatorIdData.setOperatorId(fixedLengthAscii(gbData.registrationMark, Constants.MAX_ID_BYTE_SIZE));
             ac.operatorid.setValue(operatorIdData);
@@ -223,6 +442,8 @@ public class OpenDroneIdDataManager {
         LocationData locationData = new LocationData();
         locationData.setMsgCounter(0);
         locationData.setTimestamp(timeNano);
+        if (gbData.unixTimeMs != null)
+            locationData.setSourceUnixTimeMs(gbData.unixTimeMs);
         locationData.setHeightType(0);
 
         if (gbData.status != null)
@@ -267,6 +488,8 @@ public class OpenDroneIdDataManager {
         SystemData systemData = new SystemData();
         systemData.setMsgCounter(0);
         systemData.setTimestamp(timeNano);
+        if (gbData.unixTimeMs != null)
+            systemData.setSourceUnixTimeMs(gbData.unixTimeMs);
 
         if (gbData.stationLocType != null)
             systemData.setOperatorLocationType(gbData.stationLocType);
@@ -309,17 +532,17 @@ public class OpenDroneIdDataManager {
             case 1:
                 return 0.5;
             case 2:
-                return 0.2;
+                return 0.4;
             case 3:
-                return 0.1;
+                return 0.3;
             case 4:
-                return 0.05;
+                return 0.2;
             case 5:
-                return 0.03;
+                return 0.1;
             case 6:
-                return 0.02;
+                return 0.05;
             case 7:
-                return 0.015;
+                return 0.02;
             case 8:
                 return 0.01;
             default:

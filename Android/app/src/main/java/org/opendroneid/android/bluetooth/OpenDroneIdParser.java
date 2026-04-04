@@ -22,6 +22,8 @@ public class OpenDroneIdParser {
     private static final int UOM_GB_DATA_TYPE = 0xFF;
     private static final int UOM_GB_MIN_PACKET_LEN = 6;
     private static final int UOM_GB_MAX_IDENTIFIER_BYTES = 3;
+    private static final int UOM_GB_INVALID_LATLON_SENTINEL_A = 0xFFFFFFFF;
+    private static final int UOM_GB_INVALID_LATLON_SENTINEL_B = 0x7FFFFFFF;
 
     public enum Type {
         BASIC_ID(0),
@@ -760,8 +762,8 @@ public class OpenDroneIdParser {
                 case 6:
                     if (byteBuffer.remaining() < 8)
                         return null;
-                    gb.stationLon = (byteBuffer.getInt()) * LAT_LONG_MULTIPLIER;
-                    gb.stationLat = (byteBuffer.getInt()) * LAT_LONG_MULTIPLIER;
+                    gb.stationLon = decodeGbLongitude(byteBuffer.getInt());
+                    gb.stationLat = decodeGbLatitude(byteBuffer.getInt());
                     break;
                 case 7:
                     if (byteBuffer.remaining() < 2)
@@ -771,8 +773,8 @@ public class OpenDroneIdParser {
                 case 8:
                     if (byteBuffer.remaining() < 8)
                         return null;
-                    gb.uasLon = (byteBuffer.getInt()) * LAT_LONG_MULTIPLIER;
-                    gb.uasLat = (byteBuffer.getInt()) * LAT_LONG_MULTIPLIER;
+                    gb.uasLon = decodeGbLongitude(byteBuffer.getInt());
+                    gb.uasLat = decodeGbLatitude(byteBuffer.getInt());
                     break;
                 case 9:
                     if (byteBuffer.remaining() < 2)
@@ -907,6 +909,30 @@ public class OpenDroneIdParser {
         for (int i = 0; i < 6; i++) {
             value |= ((long) byteBuffer.get() & 0xFFL) << (8 * i);
         }
+        return value;
+    }
+
+    private static boolean isGbInvalidCoordinateSentinel(int raw) {
+        return raw == UOM_GB_INVALID_LATLON_SENTINEL_A || raw == UOM_GB_INVALID_LATLON_SENTINEL_B;
+    }
+
+    private static Double decodeGbLongitude(int raw) {
+        if (isGbInvalidCoordinateSentinel(raw))
+            return null;
+
+        double value = raw * LAT_LONG_MULTIPLIER;
+        if (value < -180.0 || value > 180.0)
+            return null;
+        return value;
+    }
+
+    private static Double decodeGbLatitude(int raw) {
+        if (isGbInvalidCoordinateSentinel(raw))
+            return null;
+
+        double value = raw * LAT_LONG_MULTIPLIER;
+        if (value < -90.0 || value > 90.0)
+            return null;
         return value;
     }
 }

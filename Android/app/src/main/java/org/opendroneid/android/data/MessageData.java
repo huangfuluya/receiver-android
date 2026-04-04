@@ -15,6 +15,7 @@ public class MessageData {
     private int msgCounter = 0;
     private long timestamp = 0;
     private int msgVersion = 0;
+    private Long sourceUnixTimeMs = null;
 
     public void setMsgCounter(int msgCounter) { this.msgCounter = msgCounter; }
     int getMsgCounter() { return this.msgCounter; }
@@ -32,6 +33,14 @@ public class MessageData {
     public long getUnixTimeMs() {
         long msSinceEvent = (SystemClock.elapsedRealtimeNanos() - getTimestamp()) / 1000000L;
         return System.currentTimeMillis() - msSinceEvent;
+    }
+
+    public Long getSourceUnixTimeMs() {
+        return sourceUnixTimeMs;
+    }
+
+    public void setSourceUnixTimeMs(long sourceUnixTimeMs) {
+        this.sourceUnixTimeMs = sourceUnixTimeMs;
     }
 
     public int getMsgVersion() { return msgVersion; }

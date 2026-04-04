@@ -21,7 +21,7 @@ The red marker on the map shows the location of the drone.
 The blue marker the location of the operator/take-off point (if that data field is being received).
 A red line will be drawn to show where the drone has been flying.
 
-The map provider in this repository is AMap (Gaode).
+The map provider in this repository is tile-based Gaode map (via osmdroid), without using the AMap Android SDK.
 
 Please note: The user of this receiver application must always visually verify that the received Open Drone ID signal corresponds to an actual drone seen flying in the air, at the position the signal claims it to be.
 
@@ -31,12 +31,9 @@ To build the application, use Android Studio.
 Import the project (File -> New -> Import Project, or just Open on newer versions of Android Studio) and point to the folder named Android.
 Then Build -> Make Project.
 
-Before building the source, you need to obtain an AMap API key.
-Without a valid key, the application can still start and process transmitted signals,
-but the map view will not work correctly.
+No AMap SDK key is required for this tile-map configuration.
 
-Insert your own generated AMap key in:
-`Android/app/src/main/res/values/amap_api.xml`
+Please ensure your use of tile services complies with the provider's terms and local regulations.
 
 ## Transmitter Devices
 

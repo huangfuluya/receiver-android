@@ -37,6 +37,37 @@ android {
         targetCompatibility = 1.8
     }
     namespace 'org.opendroneid.android'
+
+    sourceSets {
+        main {
+            res.srcDirs += ["$buildDir/generated/pogo_icon_res"]
+        }
+    }
+}
+
+def pogoLogoSource = file("$projectDir/src/main/pogo_logo.avif")
+def pogoGeneratedResDir = "$buildDir/generated/pogo_icon_res/drawable"
+
+tasks.register("copyPogoLogoToGeneratedRes", Copy) {
+    from(pogoLogoSource)
+    into(pogoGeneratedResDir)
+    doFirst {
+        if (!pogoLogoSource.exists()) {
+            throw new GradleException("Missing icon file: ${pogoLogoSource}")
+        }
+    }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(tasks.named("copyPogoLogoToGeneratedRes"))
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.outputs.each { output ->
+            output.outputFileName.set("PogoDroneID.apk")
+        }
+    }
 }
 
 dependencies {
@@ -57,13 +88,7 @@ dependencies {
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
 
-//    The below if-else works, but will then fail to compile the AircraftMapView.java or
-//    AircraftOsMapView.java file. How to properly variate this is unclear.
-//    if (project.hasProperty('org.gradle.project.map')) {
-    implementation 'com.amap.api:3dmap:latest.integration'
-        implementation 'com.google.android.gms:play-services-location:21.3.0'
-//    } else {
-        implementation 'androidx.preference:preference:1.2.1'
-        implementation 'org.osmdroid:osmdroid-android:6.1.20'
-//    }
+    implementation 'com.google.android.gms:play-services-location:21.3.0'
+    implementation 'androidx.preference:preference:1.2.1'
+    implementation 'org.osmdroid:osmdroid-android:6.1.20'
 }
