@@ -87,7 +87,7 @@ public class WiFiBeaconScanner {
         wifiManager = (WifiManager) context.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
         if (!wifiManager.isWifiEnabled()) {
             Log.d(TAG, "Turning on Wi-Fi");
-            wifiManager.setWifiEnabled(true);
+            enableWifiLegacy(wifiManager);
         }
         IntentFilter filter = new IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION);
 
@@ -196,6 +196,12 @@ public class WiFiBeaconScanner {
         }
     }
 
+    @SuppressWarnings("deprecation")
+    private void enableWifiLegacy(WifiManager manager) {
+        manager.setWifiEnabled(true);
+    }
+
+    @SuppressWarnings("deprecation")
     public void startScan() {
         if (!WiFiScanEnabled) {
             return;

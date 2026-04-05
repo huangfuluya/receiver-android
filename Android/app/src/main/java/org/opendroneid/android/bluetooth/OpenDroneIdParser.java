@@ -24,6 +24,11 @@ public class OpenDroneIdParser {
     private static final int UOM_GB_MAX_IDENTIFIER_BYTES = 3;
     private static final int UOM_GB_INVALID_LATLON_SENTINEL_A = 0xFFFFFFFF;
     private static final int UOM_GB_INVALID_LATLON_SENTINEL_B = 0x7FFFFFFF;
+    private static final int[] UOM_GB_ITEM_ORDER_SPEC = {
+            1, 2, 3, 4, 5, 6, 7,
+            8, 9, 10, 11, 12, 13, 14,
+            15, 16, 17, 18, 19, 20, 21
+    };
 
     public enum Type {
         BASIC_ID(0),
@@ -725,11 +730,30 @@ public class OpenDroneIdParser {
         if (itemsOffset + contentLen > payload.length)
             return null;
 
+        final int versionMinor = versionByte & 0x1F;
+
+        return parseGbDataWithItemOrder(
+                payload,
+                itemsOffset,
+                contentLen,
+                identifier,
+                idBytes,
+                versionMinor,
+                UOM_GB_ITEM_ORDER_SPEC);
+    }
+
+    private static GbData parseGbDataWithItemOrder(byte[] payload,
+                                                   int itemsOffset,
+                                                   int contentLen,
+                                                   byte[] identifier,
+                                                   int idBytes,
+                                                   int versionMinor,
+                                                   int[] itemOrder) {
         ByteBuffer byteBuffer = ByteBuffer.wrap(payload, itemsOffset, contentLen).order(ByteOrder.LITTLE_ENDIAN);
         GbData gb = new GbData();
-        gb.versionMinor = versionByte & 0x1F;
+        gb.versionMinor = versionMinor;
 
-        for (int item = 1; item <= 21; item++) {
+        for (int item : itemOrder) {
             if (!isGbItemPresent(identifier, idBytes, item))
                 continue;
 

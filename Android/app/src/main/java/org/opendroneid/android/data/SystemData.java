@@ -25,6 +25,8 @@ public class SystemData extends MessageData {
     private double areaFloor;
     private categoryEnum category;
     private classValueEnum classValue;
+    private Integer gbOperationCategory;
+    private Integer gbUaClass;
     private double operatorAltitudeGeo;
     private long systemTimestamp;
 
@@ -40,6 +42,8 @@ public class SystemData extends MessageData {
         areaFloor = -1000; // -1000 is the Invalid value in the specification
         category = categoryEnum.Undeclared;
         classValue = classValueEnum.Undeclared;
+        gbOperationCategory = null;
+        gbUaClass = null;
         operatorAltitudeGeo = -1000; // -1000 is the Invalid value in the specification
         systemTimestamp = 0;
     }
@@ -174,6 +178,82 @@ public class SystemData extends MessageData {
             }
         } else {
             this.classValue = classValueEnum.Undeclared;
+        }
+    }
+
+    public void setGbOperationCategory(Integer operationCategory) {
+        if (operationCategory == null || operationCategory < 0 || operationCategory > 255) {
+            this.gbOperationCategory = null;
+        } else {
+            this.gbOperationCategory = operationCategory;
+        }
+    }
+
+    public Integer getGbOperationCategory() {
+        return gbOperationCategory;
+    }
+
+    public void setGbUaClass(Integer uaClass) {
+        if (uaClass == null || uaClass < 0 || uaClass > 255) {
+            this.gbUaClass = null;
+        } else {
+            this.gbUaClass = uaClass;
+        }
+    }
+
+    public Integer getGbUaClass() {
+        return gbUaClass;
+    }
+
+    public String getOperationCategoryDisplayString() {
+        if (gbOperationCategory != null) {
+            return gbOperationCategory + " (" + mapGbOperationCategoryName(gbOperationCategory) + ")";
+        }
+        return getCategory().toString();
+    }
+
+    public String getUaClassDisplayString() {
+        if (gbUaClass != null) {
+            return gbUaClass + " (" + mapGbUaClassName(gbUaClass) + ")";
+        }
+        return getClassValue().toString();
+    }
+
+    private static String mapGbOperationCategoryName(int value) {
+        switch (value) {
+            case 0:
+                return "UNDECLARED";
+            case 1:
+                return "OPEN";
+            case 2:
+                return "SPECIFIC";
+            case 3:
+                return "CERTIFIED";
+            default:
+                if (value >= 4 && value <= 15) {
+                    return "RESERVED_" + value;
+                }
+                return "UNKNOWN";
+        }
+    }
+
+    private static String mapGbUaClassName(int value) {
+        switch (value) {
+            case 0:
+                return "MICRO";
+            case 1:
+                return "LIGHT";
+            case 2:
+                return "SMALL";
+            case 3:
+                return "MIDDLE";
+            case 4:
+                return "LARGE";
+            default:
+                if (value >= 5 && value <= 15) {
+                    return "RESERVED_" + value;
+                }
+                return "UNKNOWN";
         }
     }
 

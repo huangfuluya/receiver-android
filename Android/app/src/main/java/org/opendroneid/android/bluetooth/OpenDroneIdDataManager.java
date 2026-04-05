@@ -472,8 +472,10 @@ public class OpenDroneIdDataManager {
         }
         if (gbData.sacc != null)
             locationData.setSpeedAccuracy(gbData.sacc);
-        if (gbData.tacc != null)
+        if (gbData.tacc != null) {
             locationData.setTimeAccuracy(mapGbTimestampAccuracyToSeconds(gbData.tacc));
+            locationData.setGbTimestampAccuracyClass(gbData.tacc);
+        }
         if (gbData.unixTimeMs != null)
             locationData.setLocationTimestamp((gbData.unixTimeMs / 100L) % 36000L);
 
@@ -501,8 +503,10 @@ public class OpenDroneIdDataManager {
             systemData.setOperatorAltitudeGeo(gbData.stationGeoAlt);
 
         systemData.setClassificationType(1);
+        systemData.setGbOperationCategory(gbData.operationCategory);
         if (gbData.operationCategory != null)
             systemData.setCategory(gbData.operationCategory);
+        systemData.setGbUaClass(gbData.uasClass);
         if (gbData.uasClass != null)
             systemData.setClassValue(gbData.uasClass);
 

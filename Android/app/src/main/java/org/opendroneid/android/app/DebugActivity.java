@@ -21,6 +21,8 @@ import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.app.ActivityCompat;
@@ -89,6 +91,33 @@ public class DebugActivity extends AppCompatActivity {
 
     private Handler handler;
     private Runnable runnableCode;
+
+    private final ActivityResultLauncher<Intent> enableWifiLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                WifiManager wifiManager = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+                if (wifiManager != null && !wifiManager.isWifiEnabled()) {
+                    Log.e(TAG, "enableWifiLauncher: User declined to enable WiFi, exit the app.");
+                    showToast(getString(R.string.wifi_not_enabled_leaving));
+                    forceStopApp();
+                }
+            });
+
+    private final ActivityResultLauncher<Intent> enableBluetoothLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK) {
+                    if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED ||
+                            ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                        Log.d(TAG, "enableBluetoothLauncher: call request permission");
+                        requestLocationPermission(Constants.FINE_LOCATION_PERMISSION_REQUEST_CODE);
+                    } else {
+                        initialize();
+                    }
+                } else {
+                    Log.e(TAG, "enableBluetoothLauncher: User declined to enable Bluetooth, exit the app.");
+                    showToast(getString(R.string.bt_not_enabled_leaving));
+                    forceStopApp();
+                }
+            });
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
@@ -273,12 +302,11 @@ public class DebugActivity extends AppCompatActivity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
                 getPackageManager().hasSystemFeature(PackageManager.FEATURE_WIFI_AWARE)) {
             WifiManager wifiManager = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-            if (!wifiManager.isWifiEnabled()) {
+            if (wifiManager != null && !wifiManager.isWifiEnabled()) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    Intent panelIntent = new Intent(Settings.Panel.ACTION_WIFI);
-                    startActivityForResult(panelIntent, Constants.REQUEST_ENABLE_WIFI);
+                    requestEnableWifi();
                 } else {
-                    wifiManager.setWifiEnabled(true);
+                    enableWifiLegacy(wifiManager);
                 }
             }
         }
@@ -289,7 +317,7 @@ public class DebugActivity extends AppCompatActivity {
             if (!bluetoothAdapter.isEnabled()) {
                 // Prompt user to turn on Bluetooth (logic continues in onActivityResult()).
                 Intent enableBtIntent = new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE);
-                startActivityForResult(enableBtIntent, Constants.REQUEST_ENABLE_BT);
+                enableBluetoothLauncher.launch(enableBtIntent);
             } else {
                 // Check permission
                 if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED ||
@@ -325,6 +353,20 @@ public class DebugActivity extends AppCompatActivity {
         };
     }
 
+    private void requestEnableWifi() {
+        Intent wifiIntent = new Intent(Settings.Panel.ACTION_WIFI);
+        enableWifiLauncher.launch(wifiIntent);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void enableWifiLegacy(@NonNull WifiManager wifiManager) {
+        if (!wifiManager.setWifiEnabled(true)) {
+            Log.e(TAG, "enableWifiLegacy: Failed to enable WiFi, exit the app.");
+            showToast(getString(R.string.wifi_not_enabled_leaving));
+            forceStopApp();
+        }
+    }
+
     private void initialize() {
         mModel.setAllAircraft(dataManager.getAircraft());
 
@@ -354,33 +396,6 @@ public class DebugActivity extends AppCompatActivity {
             mMapView.setMapSettings();
     }
 
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == Constants.REQUEST_ENABLE_BT) {
-            if (resultCode == RESULT_OK) {
-                if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED ||
-                        ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-                    Log.d(TAG, "onMapReady: call request permission");
-                    requestLocationPermission(Constants.FINE_LOCATION_PERMISSION_REQUEST_CODE);
-                } else {
-                    initialize();
-                }
-            } else {
-                Log.e(TAG, "onActivityResult: User declined to enable Bluetooth, exit the app.");
-                showToast(getString(R.string.bt_not_enabled_leaving));
-                forceStopApp();
-            }
-        } else if (requestCode == Constants.REQUEST_ENABLE_WIFI) {
-            WifiManager wifiManager = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-            if (!wifiManager.isWifiEnabled()) {
-                Log.e(TAG, "onActivityResult: User declined to enable WiFi, exit the app.");
-                showToast(getString(R.string.wifi_not_enabled_leaving));
-                forceStopApp();
-            }
-        }
-    }
-
     public void addDeviceList() {
         FragmentTransaction transaction = getSupportFragmentManager().beginTransaction();
         transaction.replace(R.id.holder, new DeviceList()).commitAllowingStateLoss();
@@ -391,7 +406,7 @@ public class DebugActivity extends AppCompatActivity {
         Log.d(TAG, "onResume");
 
         // Wake the main Activity thread regularly, to update time counters and other UI elements
-        handler = new Handler();
+        handler = new Handler(Looper.getMainLooper());
         runnableCode = () -> {
             for (AircraftObject aircraft : dataManager.aircraft.values()) {
                 aircraft.updateShadowBasicId();

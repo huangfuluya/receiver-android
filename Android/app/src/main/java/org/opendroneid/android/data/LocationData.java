@@ -17,6 +17,7 @@ import java.util.Locale;
 public class LocationData extends MessageData {
 
     private StatusEnum status;
+    private Integer gbStatusCode;
     private heightTypeEnum heightType;
     private double direction;
     private double speedHorizontal;
@@ -27,16 +28,21 @@ public class LocationData extends MessageData {
     private double altitudeGeodetic;
     private double height;
     private HorizontalAccuracyEnum horizontalAccuracy;
+    private Integer gbHorizontalAccuracyClass;
     private VerticalAccuracyEnum verticalAccuracy;
+    private Integer gbVerticalAccuracyClass;
     private VerticalAccuracyEnum baroAccuracy;
     private SpeedAccuracyEnum speedAccuracy;
+    private Integer gbSpeedAccuracyClass;
     private double locationTimestamp;
     private double timeAccuracy;
+    private Integer gbTimestampAccuracyClass;
     private float distance;
 
     public LocationData() {
         super();
         status = StatusEnum.Undeclared;
+        gbStatusCode = null;
         heightType = heightTypeEnum.Takeoff;
         direction = 361; // 361 is the Invalid value in the specification
         speedHorizontal = 255; // 255 is the Invalid value in the specification
@@ -47,11 +53,15 @@ public class LocationData extends MessageData {
         altitudeGeodetic = -1000; // -1000 is the Invalid value in the specification
         height = -1000; // -1000 is the Invalid value in the specification
         horizontalAccuracy = HorizontalAccuracyEnum.Unknown;
+        gbHorizontalAccuracyClass = null;
         verticalAccuracy = VerticalAccuracyEnum.Unknown;
+        gbVerticalAccuracyClass = null;
         baroAccuracy = VerticalAccuracyEnum.Unknown;
         speedAccuracy = SpeedAccuracyEnum.Unknown;
+        gbSpeedAccuracyClass = null;
         locationTimestamp = 0xFFFF; // 0xFFFF is the Invalid value in the specification
         timeAccuracy = 0;
+        gbTimestampAccuracyClass = null;
     }
 
     public enum StatusEnum {
@@ -60,16 +70,31 @@ public class LocationData extends MessageData {
         Airborne,
         Emergency,
         Remote_ID_System_Failure  { @NonNull public String toString() { return "Rem_ID_Sys_Fail"; } },
+        Remote_ID_System_Failure_Emergency { @NonNull public String toString() { return "Rem_ID_Sys_Fail_Emerg"; } },
     }
     public StatusEnum getStatus() { return status; }
     public void setStatus(int status) {
+        if (status < 0 || status > 255) {
+            gbStatusCode = null;
+            this.status = StatusEnum.Undeclared;
+            return;
+        }
+
+        gbStatusCode = status;
         switch(status) {
             case 1: this.status = StatusEnum.Ground; break;
             case 2: this.status = StatusEnum.Airborne; break;
             case 3: this.status = StatusEnum.Emergency; break;
             case 4: this.status = StatusEnum.Remote_ID_System_Failure; break;
+            case 5: this.status = StatusEnum.Remote_ID_System_Failure_Emergency; break;
             default: this.status = StatusEnum.Undeclared; break;
         }
+    }
+
+    public String getStatusDisplayString(Resources res) {
+        if (gbStatusCode != null)
+            return gbStatusCode + " (" + mapGbStatusName(gbStatusCode) + ")";
+        return res.getString(R.string.unknown);
     }
 
     public enum heightTypeEnum {
@@ -223,6 +248,12 @@ public class LocationData extends MessageData {
         }
     }
     public void setHorizontalAccuracy(int horizontalAccuracy) {
+        if (horizontalAccuracy < 0 || horizontalAccuracy > 255) {
+            gbHorizontalAccuracyClass = null;
+        } else {
+            gbHorizontalAccuracyClass = horizontalAccuracy;
+        }
+
         switch(horizontalAccuracy) {
             case 1: this.horizontalAccuracy = HorizontalAccuracyEnum.kilometers_18_52; break;
             case 2: this.horizontalAccuracy = HorizontalAccuracyEnum.kilometers_7_408; break;
@@ -238,6 +269,12 @@ public class LocationData extends MessageData {
             case 12: this.horizontalAccuracy = HorizontalAccuracyEnum.meters_1; break;
             default: this.horizontalAccuracy = HorizontalAccuracyEnum.Unknown; break;
         }
+    }
+
+    public String getHorizontalAccuracyClassDisplayString(Resources res) {
+        if (gbHorizontalAccuracyClass != null)
+            return gbHorizontalAccuracyClass + " (" + mapGbHorizontalAccuracyName(gbHorizontalAccuracyClass) + ")";
+        return getHorizontalAccuracyAsString(res);
     }
 
     public enum VerticalAccuracyEnum {
@@ -273,11 +310,22 @@ public class LocationData extends MessageData {
         }
     }
     public void setVerticalAccuracy(int verticalAccuracy) {
+        if (verticalAccuracy < 0 || verticalAccuracy > 255) {
+            gbVerticalAccuracyClass = null;
+        } else {
+            gbVerticalAccuracyClass = verticalAccuracy;
+        }
         this.verticalAccuracy = intToVerticalAccuracy(verticalAccuracy);
     }
     public VerticalAccuracyEnum getBaroAccuracy() { return baroAccuracy; }
     public void setBaroAccuracy(int verticalAccuracy) {
         this.baroAccuracy = intToVerticalAccuracy(verticalAccuracy);
+    }
+
+    public String getVerticalAccuracyClassDisplayString(Resources res) {
+        if (gbVerticalAccuracyClass != null)
+            return gbVerticalAccuracyClass + " (" + mapGbVerticalAccuracyName(gbVerticalAccuracyClass) + ")";
+        return getVerticalAccuracyAsString(verticalAccuracy, res);
     }
 
     public enum SpeedAccuracyEnum {
@@ -298,6 +346,12 @@ public class LocationData extends MessageData {
         }
     }
     public void setSpeedAccuracy(int speedAccuracy) {
+        if (speedAccuracy < 0 || speedAccuracy > 255) {
+            gbSpeedAccuracyClass = null;
+        } else {
+            gbSpeedAccuracyClass = speedAccuracy;
+        }
+
         switch(speedAccuracy) {
             case 1: this.speedAccuracy = SpeedAccuracyEnum.meter_per_second_10; break;
             case 2: this.speedAccuracy = SpeedAccuracyEnum.meter_per_second_3; break;
@@ -305,6 +359,12 @@ public class LocationData extends MessageData {
             case 4: this.speedAccuracy = SpeedAccuracyEnum.meter_per_second_0_3; break;
             default: this.speedAccuracy = SpeedAccuracyEnum.Unknown; break;
         }
+    }
+
+    public String getSpeedAccuracyClassDisplayString(Resources res) {
+        if (gbSpeedAccuracyClass != null)
+            return gbSpeedAccuracyClass + " (" + mapGbSpeedAccuracyName(gbSpeedAccuracyClass) + ")";
+        return getSpeedAccuracyAsString(res);
     }
 
     public double getLocationTimestamp() { return locationTimestamp; }
@@ -349,7 +409,146 @@ public class LocationData extends MessageData {
         this.timeAccuracy = timeAccuracy;
     }
 
+    public void setGbTimestampAccuracyClass(Integer gbTimestampAccuracyClass) {
+        if (gbTimestampAccuracyClass == null || gbTimestampAccuracyClass < 0 || gbTimestampAccuracyClass > 255) {
+            this.gbTimestampAccuracyClass = null;
+        } else {
+            this.gbTimestampAccuracyClass = gbTimestampAccuracyClass;
+        }
+    }
+
+    public String getTimestampAccuracyClassDisplayString(Resources res) {
+        if (gbTimestampAccuracyClass != null)
+            return gbTimestampAccuracyClass + " (" + mapGbTimestampAccuracyName(gbTimestampAccuracyClass) + ")";
+        return getTimeAccuracyAsString(res);
+    }
+
     public String getDistanceAsString() { return String.format(Locale.US,"~%.0f m", distance); }
     public float getDistance() { return distance; }
     public void setDistance(float distance) { this.distance = distance; }
+
+    private static String mapGbStatusName(int value) {
+        switch (value) {
+            case 0:
+                return "UNDECLARED";
+            case 1:
+                return "GROUND";
+            case 2:
+                return "AIRBORNE";
+            case 3:
+                return "EMERGENCY";
+            case 4:
+                return "REMOTE_ID_SYSTEM_FAILURE";
+            case 5:
+                return "REMOTE_ID_SYSTEM_FAILURE_EMERGENCY";
+            default:
+                if (value >= 6 && value <= 15)
+                    return "RESERVED_" + value;
+                return "UNKNOWN";
+        }
+    }
+
+    private static String mapGbHorizontalAccuracyName(int value) {
+        switch (value) {
+            case 0:
+                return "UNKNOWN";
+            case 1:
+                return "10NM";
+            case 2:
+                return "4NM";
+            case 3:
+                return "2NM";
+            case 4:
+                return "1NM";
+            case 5:
+                return "0.5NM";
+            case 6:
+                return "0.3NM";
+            case 7:
+                return "0.1NM";
+            case 8:
+                return "0.05NM";
+            case 9:
+                return "30M";
+            case 10:
+                return "10M";
+            case 11:
+                return "3M";
+            case 12:
+                return "1M";
+            default:
+                if (value >= 13 && value <= 15)
+                    return "RESERVED_" + value;
+                return "UNKNOWN";
+        }
+    }
+
+    private static String mapGbVerticalAccuracyName(int value) {
+        switch (value) {
+            case 0:
+                return "UNKNOWN";
+            case 1:
+                return "150M";
+            case 2:
+                return "45M";
+            case 3:
+                return "25M";
+            case 4:
+                return "10M";
+            case 5:
+                return "3M";
+            case 6:
+                return "1M";
+            default:
+                if (value >= 7 && value <= 15)
+                    return "RESERVED_" + value;
+                return "UNKNOWN";
+        }
+    }
+
+    private static String mapGbSpeedAccuracyName(int value) {
+        switch (value) {
+            case 0:
+                return "UNKNOWN";
+            case 1:
+                return "10MPS";
+            case 2:
+                return "3MPS";
+            case 3:
+                return "1MPS";
+            case 4:
+                return "0.3MPS";
+            default:
+                if (value >= 5 && value <= 15)
+                    return "RESERVED_" + value;
+                return "UNKNOWN";
+        }
+    }
+
+    private static String mapGbTimestampAccuracyName(int value) {
+        switch (value) {
+            case 0:
+                return "UNKNOWN";
+            case 1:
+                return "0.5S";
+            case 2:
+                return "0.4S";
+            case 3:
+                return "0.3S";
+            case 4:
+                return "0.2S";
+            case 5:
+                return "0.1S";
+            case 6:
+                return "0.05S";
+            case 7:
+                return "0.02S";
+            case 8:
+                return "0.01S";
+            default:
+                if (value >= 9 && value <= 15)
+                    return "RESERVED_" + value;
+                return "UNKNOWN";
+        }
+    }
 }

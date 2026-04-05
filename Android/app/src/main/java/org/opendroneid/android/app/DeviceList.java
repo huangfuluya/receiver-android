@@ -12,12 +12,12 @@ import androidx.lifecycle.ViewModelProvider;
 
 import android.content.res.Resources;
 import android.graphics.Color;
-import android.graphics.PorterDuff;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.StateListDrawable;
 import android.os.Bundle;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -87,10 +87,10 @@ public class DeviceList extends Fragment {
     }
 
     @Override
-    public void onActivityCreated(@Nullable Bundle savedInstanceState) {
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
         if (getActivity() == null)
             return;
-        super.onActivityCreated(savedInstanceState);
         AircraftViewModel model = new ViewModelProvider(getActivity()).get(AircraftViewModel.class);
         subscribeToModel(model);
     }
@@ -256,8 +256,9 @@ public class DeviceList extends Fragment {
                     setIdText(identification);
 
                     assert droneIcon != null;
-                    droneIcon.setColorFilter(0xff00ff00, PorterDuff.Mode.MULTIPLY);
-                    iconImageView.setImageDrawable(droneIcon);
+                    Drawable mutableDroneIcon = droneIcon.mutate();
+                    DrawableCompat.setTint(mutableDroneIcon, 0xff00ff00);
+                    iconImageView.setImageDrawable(mutableDroneIcon);
                 }
             }
         };

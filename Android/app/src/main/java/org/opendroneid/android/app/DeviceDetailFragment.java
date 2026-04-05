@@ -88,12 +88,12 @@ public class DeviceDetailFragment extends DialogFragment {
     }
 
     @Override
-    public void onActivityCreated(@Nullable Bundle savedInstanceState) {
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
         if (getActivity() == null) {
             return;
         }
 
-        super.onActivityCreated(savedInstanceState);
         DetailViewModel model = new ViewModelProvider(getActivity()).get(DetailViewModel.class);
 
         model.identification1.observe(getViewLifecycleOwner(), identification -> {
@@ -127,8 +127,8 @@ public class DeviceDetailFragment extends DialogFragment {
             }
             Resources res = getResources();
 
-            operationCategory.setText(systemData.getCategory().toString());
-            uaClass.setText(systemData.getClassValue().toString());
+            operationCategory.setText(systemData.getOperationCategoryDisplayString());
+            uaClass.setText(systemData.getUaClassDisplayString());
             groundStationLat.setText(systemData.getOperatorLatitudeAsString(res));
             groundStationLon.setText(systemData.getOperatorLongitudeAsString(res));
             groundStationAlt.setText(systemData.getOperatorAltitudeGeoAsString(res));
@@ -141,7 +141,7 @@ public class DeviceDetailFragment extends DialogFragment {
             }
             Resources res = getResources();
 
-            status.setText(locationData.getStatus().toString());
+            status.setText(locationData.getStatusDisplayString(res));
             uomLat.setText(locationData.getLatitudeAsString(res));
             uomLon.setText(locationData.getLongitudeAsString(res));
             trackDeg.setText(locationData.getDirectionAsString(res));
@@ -150,10 +150,10 @@ public class DeviceDetailFragment extends DialogFragment {
             relativeAlt.setText(locationData.getHeightAsString(res));
             uomGeoAlt.setText(locationData.getAltitudeGeodeticAsString(res));
             uomBaroAlt.setText(locationData.getAltitudePressureAsString(res));
-            hAccClass.setText(locationData.getHorizontalAccuracyAsString(res));
-            vAccClass.setText(locationData.getVerticalAccuracyAsString(locationData.getVerticalAccuracy(), res));
-            sAccClass.setText(locationData.getSpeedAccuracyAsString(res));
-            tsAccClass.setText(locationData.getTimeAccuracyAsString(res));
+            hAccClass.setText(locationData.getHorizontalAccuracyClassDisplayString(res));
+            vAccClass.setText(locationData.getVerticalAccuracyClassDisplayString(res));
+            sAccClass.setText(locationData.getSpeedAccuracyClassDisplayString(res));
+            tsAccClass.setText(locationData.getTimestampAccuracyClassDisplayString(res));
             updateUnixTimeMs(locationData);
         });
     }
