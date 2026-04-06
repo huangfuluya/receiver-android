@@ -27,6 +27,8 @@ public class SystemData extends MessageData {
     private classValueEnum classValue;
     private Integer gbOperationCategory;
     private Integer gbUaClass;
+    private Integer gbGroundStationPositionType;
+    private Integer gbCoordinateSystem;
     private double operatorAltitudeGeo;
     private long systemTimestamp;
 
@@ -44,6 +46,8 @@ public class SystemData extends MessageData {
         classValue = classValueEnum.Undeclared;
         gbOperationCategory = null;
         gbUaClass = null;
+        gbGroundStationPositionType = null;
+        gbCoordinateSystem = null;
         operatorAltitudeGeo = -1000; // -1000 is the Invalid value in the specification
         systemTimestamp = 0;
     }
@@ -205,6 +209,54 @@ public class SystemData extends MessageData {
         return gbUaClass;
     }
 
+    public void setGbGroundStationPositionType(Integer groundStationPositionType) {
+        if (groundStationPositionType == null || groundStationPositionType < 0 || groundStationPositionType > 255) {
+            this.gbGroundStationPositionType = null;
+        } else {
+            this.gbGroundStationPositionType = groundStationPositionType;
+        }
+    }
+
+    public Integer getGbGroundStationPositionType() {
+        return gbGroundStationPositionType;
+    }
+
+    public void setGbCoordinateSystem(Integer coordinateSystem) {
+        if (coordinateSystem == null || coordinateSystem < 0 || coordinateSystem > 255) {
+            this.gbCoordinateSystem = null;
+        } else {
+            this.gbCoordinateSystem = coordinateSystem;
+        }
+    }
+
+    public Integer getGbCoordinateSystem() {
+        return gbCoordinateSystem;
+    }
+
+    public String getGroundStationPositionTypeDisplayString(Resources res) {
+        if (gbGroundStationPositionType != null) {
+            return gbGroundStationPositionType + " (" + mapGbGroundStationPositionTypeName(gbGroundStationPositionType) + ")";
+        }
+
+        switch (operatorLocationType) {
+            case TakeOff:
+                return "起飞点";
+            case Dynamic:
+                return "动态";
+            case Fixed:
+                return "固定";
+            default:
+                return res.getString(R.string.unknown);
+        }
+    }
+
+    public String getCoordinateSystemDisplayString(Resources res) {
+        if (gbCoordinateSystem == null) {
+            return res.getString(R.string.unknown);
+        }
+        return gbCoordinateSystem + " (" + mapGbCoordinateSystemName(gbCoordinateSystem) + ")";
+    }
+
     public String getOperationCategoryDisplayString() {
         if (gbOperationCategory != null) {
             return gbOperationCategory + " (" + mapGbOperationCategoryName(gbOperationCategory) + ")";
@@ -222,42 +274,72 @@ public class SystemData extends MessageData {
     private static String mapGbOperationCategoryName(int value) {
         switch (value) {
             case 0:
-                return "UNDECLARED";
+                return "未定义";
             case 1:
-                return "OPEN";
+                return "开放类";
             case 2:
-                return "SPECIFIC";
+                return "特定类";
             case 3:
-                return "CERTIFIED";
+                return "审定类";
             default:
                 if (value >= 4 && value <= 15) {
-                    return "RESERVED_" + value;
+                    return "预留_" + value;
                 }
-                return "UNKNOWN";
+                return "未知";
         }
     }
 
     private static String mapGbUaClassName(int value) {
         switch (value) {
             case 0:
-                return "MICRO";
+                return "微型";
             case 1:
-                return "LIGHT";
+                return "轻型";
             case 2:
-                return "SMALL";
+                return "小型";
             case 3:
-                return "MIDDLE";
+                return "中型";
             case 4:
-                return "LARGE";
+                return "大型";
             default:
                 if (value >= 5 && value <= 15) {
-                    return "RESERVED_" + value;
+                    return "预留_" + value;
                 }
-                return "UNKNOWN";
+                return "未知";
+        }
+    }
+
+    private static String mapGbGroundStationPositionTypeName(int value) {
+        switch (value) {
+            case 0:
+                return "起飞点位置";
+            case 1:
+                return "遥控站位置";
+            default:
+                if (value >= 2 && value <= 15) {
+                    return "预留_" + value;
+                }
+                return "未知";
+        }
+    }
+
+    private static String mapGbCoordinateSystemName(int value) {
+        switch (value) {
+            case 0:
+                return "WGS-84";
+            case 1:
+                return "CGCS2000";
+            default:
+                if (value >= 2 && value <= 15) {
+                    return "预留_" + value;
+                }
+                return "未知";
         }
     }
 
     public void setOperatorAltitudeGeo(double operatorAltitudeGeo) {
+        if (operatorAltitudeGeo < -1000 || operatorAltitudeGeo > 31767)
+            operatorAltitudeGeo = -1000;
         this.operatorAltitudeGeo = operatorAltitudeGeo;
     }
     public double getOperatorAltitudeGeo() { return operatorAltitudeGeo; }

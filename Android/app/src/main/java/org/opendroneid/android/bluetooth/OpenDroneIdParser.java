@@ -786,8 +786,11 @@ public class OpenDroneIdParser {
                 case 6:
                     if (byteBuffer.remaining() < 8)
                         return null;
-                    gb.stationLon = decodeGbLongitude(byteBuffer.getInt());
-                    gb.stationLat = decodeGbLatitude(byteBuffer.getInt());
+                    int stationRawFirst = byteBuffer.getInt();
+                    int stationRawSecond = byteBuffer.getInt();
+                    Double[] stationPair = decodeGbCoordinatePair(stationRawFirst, stationRawSecond);
+                    gb.stationLon = stationPair[0];
+                    gb.stationLat = stationPair[1];
                     break;
                 case 7:
                     if (byteBuffer.remaining() < 2)
@@ -797,8 +800,11 @@ public class OpenDroneIdParser {
                 case 8:
                     if (byteBuffer.remaining() < 8)
                         return null;
-                    gb.uasLon = decodeGbLongitude(byteBuffer.getInt());
-                    gb.uasLat = decodeGbLatitude(byteBuffer.getInt());
+                    int uasRawFirst = byteBuffer.getInt();
+                    int uasRawSecond = byteBuffer.getInt();
+                    Double[] uasPair = decodeGbCoordinatePair(uasRawFirst, uasRawSecond);
+                    gb.uasLon = uasPair[0];
+                    gb.uasLat = uasPair[1];
                     break;
                 case 9:
                     if (byteBuffer.remaining() < 2)
@@ -958,5 +964,29 @@ public class OpenDroneIdParser {
         if (value < -90.0 || value > 90.0)
             return null;
         return value;
+    }
+
+    private static Double[] decodeGbCoordinatePair(int firstRaw, int secondRaw) {
+        // Preferred GB order: longitude first, latitude second.
+        Double lonSpecOrder = decodeGbLongitude(firstRaw);
+        Double latSpecOrder = decodeGbLatitude(secondRaw);
+
+        // Fallback for non-standard payloads: latitude first, longitude second.
+        Double lonSwapped = decodeGbLongitude(secondRaw);
+        Double latSwapped = decodeGbLatitude(firstRaw);
+
+        if (lonSpecOrder != null && latSpecOrder != null) {
+            return new Double[] {lonSpecOrder, latSpecOrder};
+        }
+        if (lonSwapped != null && latSwapped != null) {
+            return new Double[] {lonSwapped, latSwapped};
+        }
+
+        int specScore = (lonSpecOrder != null ? 1 : 0) + (latSpecOrder != null ? 1 : 0);
+        int swappedScore = (lonSwapped != null ? 1 : 0) + (latSwapped != null ? 1 : 0);
+        if (swappedScore > specScore) {
+            return new Double[] {lonSwapped, latSwapped};
+        }
+        return new Double[] {lonSpecOrder, latSpecOrder};
     }
 }

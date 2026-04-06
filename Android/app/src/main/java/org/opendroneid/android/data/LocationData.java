@@ -94,7 +94,28 @@ public class LocationData extends MessageData {
     public String getStatusDisplayString(Resources res) {
         if (gbStatusCode != null)
             return gbStatusCode + " (" + mapGbStatusName(gbStatusCode) + ")";
-        return res.getString(R.string.unknown);
+        return mapStatusEnumName(status, res);
+    }
+
+    private static String mapStatusEnumName(StatusEnum value, Resources res) {
+        if (value == null)
+            return res.getString(R.string.unknown);
+
+        switch (value) {
+            case Ground:
+                return "地面";
+            case Airborne:
+                return "空中";
+            case Emergency:
+                return "紧急状态";
+            case Remote_ID_System_Failure:
+                return "运行识别发送功能失效（非紧急）";
+            case Remote_ID_System_Failure_Emergency:
+                return "运行识别发送功能失效（紧急）";
+            case Undeclared:
+            default:
+                return "未报告";
+        }
     }
 
     public enum heightTypeEnum {
@@ -430,125 +451,125 @@ public class LocationData extends MessageData {
     private static String mapGbStatusName(int value) {
         switch (value) {
             case 0:
-                return "UNDECLARED";
+                return "未报告";
             case 1:
-                return "GROUND";
+                return "地面";
             case 2:
-                return "AIRBORNE";
+                return "空中";
             case 3:
-                return "EMERGENCY";
+                return "紧急状态";
             case 4:
-                return "REMOTE_ID_SYSTEM_FAILURE";
+                return "运行识别发送功能失效（非紧急）";
             case 5:
-                return "REMOTE_ID_SYSTEM_FAILURE_EMERGENCY";
+                return "运行识别发送功能失效（紧急）";
             default:
                 if (value >= 6 && value <= 15)
-                    return "RESERVED_" + value;
-                return "UNKNOWN";
+                    return "预留_" + value;
+                return "未知";
         }
     }
 
     private static String mapGbHorizontalAccuracyName(int value) {
         switch (value) {
             case 0:
-                return "UNKNOWN";
+                return "未知";
             case 1:
-                return "10NM";
+                return "≤10海里";
             case 2:
-                return "4NM";
+                return "≤4海里";
             case 3:
-                return "2NM";
+                return "≤2海里";
             case 4:
-                return "1NM";
+                return "≤1海里";
             case 5:
-                return "0.5NM";
+                return "≤0.5海里";
             case 6:
-                return "0.3NM";
+                return "≤0.3海里";
             case 7:
-                return "0.1NM";
+                return "≤0.1海里";
             case 8:
-                return "0.05NM";
+                return "≤0.05海里";
             case 9:
-                return "30M";
+                return "≤30米";
             case 10:
-                return "10M";
+                return "≤10米";
             case 11:
-                return "3M";
+                return "≤3米";
             case 12:
-                return "1M";
+                return "≤1米";
             default:
                 if (value >= 13 && value <= 15)
-                    return "RESERVED_" + value;
-                return "UNKNOWN";
+                    return "预留_" + value;
+                return "未知";
         }
     }
 
     private static String mapGbVerticalAccuracyName(int value) {
         switch (value) {
             case 0:
-                return "UNKNOWN";
+                return "未知";
             case 1:
-                return "150M";
+                return "≤150米";
             case 2:
-                return "45M";
+                return "≤45米";
             case 3:
-                return "25M";
+                return "≤25米";
             case 4:
-                return "10M";
+                return "≤10米";
             case 5:
-                return "3M";
+                return "≤3米";
             case 6:
-                return "1M";
+                return "≤1米";
             default:
                 if (value >= 7 && value <= 15)
-                    return "RESERVED_" + value;
-                return "UNKNOWN";
+                    return "预留_" + value;
+                return "未知";
         }
     }
 
     private static String mapGbSpeedAccuracyName(int value) {
         switch (value) {
             case 0:
-                return "UNKNOWN";
+                return "未知";
             case 1:
-                return "10MPS";
+                return "≤10米/秒";
             case 2:
-                return "3MPS";
+                return "≤3米/秒";
             case 3:
-                return "1MPS";
+                return "≤1米/秒";
             case 4:
-                return "0.3MPS";
+                return "≤0.3米/秒";
             default:
                 if (value >= 5 && value <= 15)
-                    return "RESERVED_" + value;
-                return "UNKNOWN";
+                    return "预留_" + value;
+                return "未知";
         }
     }
 
     private static String mapGbTimestampAccuracyName(int value) {
         switch (value) {
             case 0:
-                return "UNKNOWN";
+                return "未知";
             case 1:
-                return "0.5S";
+                return "≤0.5秒";
             case 2:
-                return "0.4S";
+                return "≤0.4秒";
             case 3:
-                return "0.3S";
+                return "≤0.3秒";
             case 4:
-                return "0.2S";
+                return "≤0.2秒";
             case 5:
-                return "0.1S";
+                return "≤0.1秒";
             case 6:
-                return "0.05S";
+                return "≤0.05秒";
             case 7:
-                return "0.02S";
+                return "≤0.02秒";
             case 8:
-                return "0.01S";
+                return "≤0.01秒";
             default:
                 if (value >= 9 && value <= 15)
-                    return "RESERVED_" + value;
-                return "UNKNOWN";
+                    return "预留_" + value;
+                return "未知";
         }
     }
 }

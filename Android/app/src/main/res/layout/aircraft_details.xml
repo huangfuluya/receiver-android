@@ -67,6 +67,11 @@
                     </TableRow>
 
                     <TableRow>
+                        <TextView style="@style/Details.Label" android:text="@string/uom_ground_station_position_type" />
+                        <TextView android:id="@+id/uomGroundStationPositionType" android:text="@string/unknown" />
+                    </TableRow>
+
+                    <TableRow>
                         <TextView style="@style/Details.Label" android:text="@string/uom_ground_station_lat" />
                         <TextView android:id="@+id/uomGroundStationLat" android:text="@string/unknown" />
                     </TableRow>
@@ -122,6 +127,11 @@
                     </TableRow>
 
                     <TableRow>
+                        <TextView style="@style/Details.Label" android:text="@string/uom_coordinate_system_type" />
+                        <TextView android:id="@+id/uomCoordinateSystemType" android:text="@string/unknown" />
+                    </TableRow>
+
+                    <TableRow>
                         <TextView style="@style/Details.Label" android:text="@string/uom_hacc_class" />
                         <TextView android:id="@+id/uomHAccClass" android:text="@string/unknown" />
                     </TableRow>
@@ -137,13 +147,13 @@
                     </TableRow>
 
                     <TableRow>
-                        <TextView style="@style/Details.Label" android:text="@string/uom_tsacc_class" />
-                        <TextView android:id="@+id/uomTSAccClass" android:text="@string/unknown" />
+                        <TextView style="@style/Details.Label" android:text="@string/uom_unix_time_ms" />
+                        <TextView android:id="@+id/uomUnixTimeMs" android:text="@string/unknown" />
                     </TableRow>
 
                     <TableRow>
-                        <TextView style="@style/Details.Label" android:text="@string/uom_unix_time_ms" />
-                        <TextView android:id="@+id/uomUnixTimeMs" android:text="@string/unknown" />
+                        <TextView style="@style/Details.Label" android:text="@string/uom_tsacc_class" />
+                        <TextView android:id="@+id/uomTSAccClass" android:text="@string/unknown" />
                     </TableRow>
 
                 </TableLayout>

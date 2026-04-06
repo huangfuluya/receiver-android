@@ -29,6 +29,8 @@ public class DeviceDetailFragment extends DialogFragment {
     private TextView operationCategory;
     private TextView uaClass;
     private TextView status;
+    private TextView groundStationPositionType;
+    private TextView coordinateSystemType;
     private TextView groundStationLat;
     private TextView groundStationLon;
     private TextView groundStationAlt;
@@ -129,6 +131,8 @@ public class DeviceDetailFragment extends DialogFragment {
 
             operationCategory.setText(systemData.getOperationCategoryDisplayString());
             uaClass.setText(systemData.getUaClassDisplayString());
+            groundStationPositionType.setText(systemData.getGroundStationPositionTypeDisplayString(res));
+            coordinateSystemType.setText(systemData.getCoordinateSystemDisplayString(res));
             groundStationLat.setText(systemData.getOperatorLatitudeAsString(res));
             groundStationLon.setText(systemData.getOperatorLongitudeAsString(res));
             groundStationAlt.setText(systemData.getOperatorAltitudeGeoAsString(res));
@@ -150,10 +154,10 @@ public class DeviceDetailFragment extends DialogFragment {
             relativeAlt.setText(locationData.getHeightAsString(res));
             uomGeoAlt.setText(locationData.getAltitudeGeodeticAsString(res));
             uomBaroAlt.setText(locationData.getAltitudePressureAsString(res));
-            hAccClass.setText(locationData.getHorizontalAccuracyClassDisplayString(res));
-            vAccClass.setText(locationData.getVerticalAccuracyClassDisplayString(res));
-            sAccClass.setText(locationData.getSpeedAccuracyClassDisplayString(res));
-            tsAccClass.setText(locationData.getTimestampAccuracyClassDisplayString(res));
+            hAccClass.setText(locationData.getHorizontalAccuracyAsString(res));
+            vAccClass.setText(locationData.getVerticalAccuracyAsString(locationData.getVerticalAccuracy(), res));
+            sAccClass.setText(locationData.getSpeedAccuracyAsString(res));
+            tsAccClass.setText(locationData.getTimeAccuracyAsString(res));
             updateUnixTimeMs(locationData);
         });
     }
@@ -168,6 +172,8 @@ public class DeviceDetailFragment extends DialogFragment {
         operationCategory = view.findViewById(R.id.uomOperationCategory);
         uaClass = view.findViewById(R.id.uomUaClass);
         status = view.findViewById(R.id.uomStatus);
+        groundStationPositionType = view.findViewById(R.id.uomGroundStationPositionType);
+        coordinateSystemType = view.findViewById(R.id.uomCoordinateSystemType);
         groundStationLat = view.findViewById(R.id.uomGroundStationLat);
         groundStationLon = view.findViewById(R.id.uomGroundStationLon);
         groundStationAlt = view.findViewById(R.id.uomGroundStationAlt);

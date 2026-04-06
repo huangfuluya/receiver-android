@@ -13,28 +13,28 @@
     <string name="wifi_not_enabled_leaving">This application will not work without enabling WiFi.</string>
     <string name="info">info</string>
 
-    <string name="Clear">Clear</string>
-    <string name="Help">Help</string>
-    <string name="Log_enabled">Log enabled</string>
-    <string name="Show_log_location">Show log location</string>
+    <string name="Clear">清除</string>
+    <string name="Help">帮助</string>
+    <string name="Log_enabled">启用日志</string>
+    <string name="Show_log_location">显示日志路径</string>
 
-    <string name="coded_phy_not_supported">Coded Phy not supported</string>
-    <string name="coded_phy_supported">Coded Phy supported</string>
-    <string name="ea_not_supported">Extended Advertising not supported</string>
-    <string name="ea_supported">Extended Advertising supported</string>
-    <string name="nan_not_supported">WiFi NaN not supported</string>
-    <string name="nan_supported">WiFi NaN supported</string>
+    <string name="coded_phy_not_supported">不支持 Coded PHY</string>
+    <string name="coded_phy_supported">支持 Coded PHY</string>
+    <string name="ea_not_supported">不支持扩展广播</string>
+    <string name="ea_supported">支持扩展广播</string>
+    <string name="nan_not_supported">不支持 WiFi NaN</string>
+    <string name="nan_supported">支持 WiFi NaN</string>
 
-    <string name="wifi_beacon_scan_not_supported">WiFi Beacon Scan not supported</string>
-    <string name="wifi_beacon_scan_supported">WiFi Beacon Scan supported</string>
-    <string name="Logging_to">Logging to </string>
-    <string name="Logging_not_activated">Logging not activated</string>
-    <string name="Map_Type">Map Type</string>
-    <string name="Map_Type_Normal">Normal</string>
-    <string name="Map_Type_Satellite">Satellite</string>
-    <string name="Map_Type_Terrain">Terrain</string>
-    <string name="Map_Type_Hybrid">Hybrid</string>
-    <string name="Map_Type_None">None</string>
+    <string name="wifi_beacon_scan_not_supported">不支持 WiFi Beacon 扫描</string>
+    <string name="wifi_beacon_scan_supported">支持 WiFi Beacon 扫描</string>
+    <string name="Logging_to">日志保存到 </string>
+    <string name="Logging_not_activated">日志未启用</string>
+    <string name="Map_Type">地图类型</string>
+    <string name="Map_Type_Normal">普通</string>
+    <string name="Map_Type_Satellite">卫星</string>
+    <string name="Map_Type_Terrain">地形</string>
+    <string name="Map_Type_Hybrid">混合</string>
+    <string name="Map_Type_None">无</string>
 
     <string name="copyright_osm">© 高德地图 (Gaode tile provider)</string>
 
@@ -43,12 +43,12 @@
 
     <string name="drone_icon_content_description">Drone icon</string>
 
-    <string name="bluetooth_help_heading">Bluetooth</string>
-    <string name="bluetooth_help_text">Sample</string>
-    <string name="beacon_help_heading">Wi-Fi Beacon</string>
-    <string name="beacon_help_text">Sample</string>
-    <string name="nan_help_heading">Wi-Fi NaN</string>
-    <string name="nan_help_text">Sample</string>
+    <string name="bluetooth_help_heading">蓝牙</string>
+    <string name="bluetooth_help_text">示例</string>
+    <string name="beacon_help_heading">Wi-Fi 信标</string>
+    <string name="beacon_help_text">示例</string>
+    <string name="nan_help_heading">Wi-Fi 邻近感知网络（NaN）</string>
+    <string name="nan_help_text">示例</string>
 
     <string name="Connection">Connection</string>
     <string name="unknown">–</string>
@@ -109,40 +109,42 @@
     <string name="Auth_Timestamp">Timestamp</string>
     <string name="Auth_Data">Authentication</string>
 
-    <string name="bluetoothHelp">All devices should be able to receive Bluetooth 4 Legacy Advertising remote ID signals.&lt;br&gt;&lt;br&gt;
-        To receive Bluetooth 5 Long Range remote ID signals, the device must support the &quot;Coded Phy&quot; feature and also the &quot;Extended Advertising&quot; feature.&lt;br&gt;&lt;br&gt;
-        See the claimed support for this device for these features in the options menu.&lt;br&gt;&lt;br&gt;
-        Please be advised that even with those features supported, the device is not necessarily able to pick up the Long Range signals or it will only do that in limited time intervals.&lt;br&gt;</string>
-    <string name="beaconHelp">All devices running Android 6 (Marshmallow) or newer should be able to receive Wi-Fi Beacon remote ID signals.&lt;br&gt;&lt;br&gt;
-        The reception rate can vary a lot from one device to another, depending on the HW and SW.&lt;br&gt;&lt;br&gt;
-        The reception rate for Wi-Fi Beacon remote ID signals can to some extent be improved by disabling Wi-Fi scan &lt;a href=&quot;https://developer.android.com/guide/topics/connectivity/wifi-scan#wifi-scan-throttling&quot;&gt;throttling&lt;/a&gt;.&lt;br&gt;&lt;br&gt;
-        Enable the &lt;a href=&quot;https://developer.android.com/studio/debug/dev-options&quot;&gt;Android Developer Mode&lt;/a&gt; by opening the Settings application.&lt;br&gt;&lt;br&gt;
-        Find the SW information (possibly in the &quot;About Phone&quot; menu) and click 7 times on the &quot;Build Number&quot;.&lt;br&gt;&lt;br&gt;
-        Go back, find the &quot;Developer options&quot; menu, scroll to &quot;Wi-Fi scan throttling&quot; and disable it.&lt;br&gt;</string>
-    <string name="nanHelp">Reception of Wi-Fi Neighbor-aware Network remote ID signals is possible only if the device has support for Wi-Fi NaN.&lt;br&gt;
-        See the claimed support for this device for this feature in the options menu.&lt;br&gt;</string>
+    <string name="bluetoothHelp">所有设备理论上都可接收 Bluetooth 4 Legacy Advertising 远程识别信号。&lt;br&gt;&lt;br&gt;
+        若要接收 Bluetooth 5 Long Range 远程识别信号，设备还需同时支持 &quot;Coded Phy&quot; 和 &quot;Extended Advertising&quot;。&lt;br&gt;&lt;br&gt;
+        可在右上角菜单中查看本机对这些特性的声明支持情况。&lt;br&gt;&lt;br&gt;
+        请注意：即使设备声明支持这些特性，也不一定能稳定接收 Long Range 信号，或可能仅在有限时间间隔内接收。&lt;br&gt;</string>
+    <string name="beaconHelp">运行 Android 6（Marshmallow）及以上版本的设备通常可以接收 Wi-Fi Beacon 远程识别信号。&lt;br&gt;&lt;br&gt;
+        不同设备在硬件与软件上的差异会导致接收频率差异较大。&lt;br&gt;&lt;br&gt;
+        关闭 Wi-Fi 扫描&lt;a href=&quot;https://developer.android.com/guide/topics/connectivity/wifi-scan#wifi-scan-throttling&quot;&gt;节流&lt;/a&gt;可在一定程度上提升 Wi-Fi Beacon 信号接收频率。&lt;br&gt;&lt;br&gt;
+        可通过打开设置并开启&lt;a href=&quot;https://developer.android.com/studio/debug/dev-options&quot;&gt;Android 开发者选项&lt;/a&gt;进行调整。&lt;br&gt;&lt;br&gt;
+        在系统信息（通常位于“关于手机”）中连续点击“版本号”7 次。&lt;br&gt;&lt;br&gt;
+        返回后进入“开发者选项”，找到“Wi-Fi 扫描节流”并将其关闭。&lt;br&gt;</string>
+    <string name="nanHelp">仅当设备支持 Wi-Fi NaN 时，才能接收 Wi-Fi Neighbor-aware Network 远程识别信号。&lt;br&gt;
+        可在右上角菜单中查看本机对该特性的声明支持情况。&lt;br&gt;</string>
 
-    <string name="uom_information">UOM Information</string>
-    <string name="uom_unique_product_id">UniqueProductId</string>
-    <string name="uom_registration_mark">RegistrationMark</string>
-    <string name="uom_operation_category">OperationCategory</string>
-    <string name="uom_ua_class">UAClass</string>
-    <string name="uom_status">Status</string>
-    <string name="uom_ground_station_lat">GroundStationLat</string>
-    <string name="uom_ground_station_lon">GroundStationLon</string>
-    <string name="uom_ground_station_alt">GroundStationAlt</string>
-    <string name="uom_uom_lat">UOMLat</string>
-    <string name="uom_uom_lon">UOMLon</string>
-    <string name="uom_track_deg">TrackDeg</string>
-    <string name="uom_ground_speed">GroundSpeed</string>
-    <string name="uom_vertical_speed">VerticalSpeed</string>
-    <string name="uom_relative_alt">RelativeAlt</string>
-    <string name="uom_geo_alt">UOMGeoAlt</string>
-    <string name="uom_baro_alt">UOMBaroAlt</string>
-    <string name="uom_hacc_class">HAccClass</string>
-    <string name="uom_vacc_class">VAccClass</string>
-    <string name="uom_sacc_class">SAccClass</string>
-    <string name="uom_tsacc_class">TSAccClass</string>
-    <string name="uom_unix_time_ms">UnixTimeMs</string>
+    <string name="uom_information">UOM 信息</string>
+    <string name="uom_unique_product_id">唯一产品识别码</string>
+    <string name="uom_registration_mark">实名登记标志</string>
+    <string name="uom_operation_category">运行类别</string>
+    <string name="uom_ua_class">航空器分类</string>
+    <string name="uom_status">运行状态</string>
+    <string name="uom_ground_station_position_type">遥控站位置类型</string>
+    <string name="uom_ground_station_lat">遥控站纬度</string>
+    <string name="uom_ground_station_lon">遥控站经度</string>
+    <string name="uom_ground_station_alt">遥控站高度</string>
+    <string name="uom_uom_lat">航空器纬度</string>
+    <string name="uom_uom_lon">航空器经度</string>
+    <string name="uom_track_deg">航迹角</string>
+    <string name="uom_ground_speed">地速</string>
+    <string name="uom_relative_alt">相对高度</string>
+    <string name="uom_vertical_speed">垂直速度</string>
+    <string name="uom_geo_alt">大地高度</string>
+    <string name="uom_baro_alt">气压高度</string>
+    <string name="uom_coordinate_system_type">坐标系类型</string>
+    <string name="uom_hacc_class">水平精度等级</string>
+    <string name="uom_vacc_class">垂直精度等级</string>
+    <string name="uom_sacc_class">速度精度等级</string>
+    <string name="uom_unix_time_ms">Unix时间戳(毫秒)</string>
+    <string name="uom_tsacc_class">时间戳精度等级</string>
 
 </resources>

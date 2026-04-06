@@ -88,6 +88,7 @@ public class OpenDroneIdDataManager {
 
         OpenDroneIdParser.GbData gbData = parseGbWithFallbackOffsets(
             data,
+            false,
             6,
             5,
             1,
@@ -200,7 +201,9 @@ public class OpenDroneIdDataManager {
         return null;
     }
 
-    private OpenDroneIdParser.GbData parseGbWithFallbackOffsets(byte[] data, int... preferredOffsets) {
+    private OpenDroneIdParser.GbData parseGbWithFallbackOffsets(byte[] data,
+                                                                 boolean scanAllOffsets,
+                                                                 int... preferredOffsets) {
         if (data == null || data.length < GB_MIN_PACKET_LEN)
             return null;
 
@@ -210,6 +213,9 @@ public class OpenDroneIdDataManager {
                 return gbData;
         }
 
+        if (!scanAllOffsets)
+            return null;
+
         for (int offset = 0; offset <= data.length - GB_MIN_PACKET_LEN; offset++) {
             OpenDroneIdParser.GbData gbData = OpenDroneIdParser.parseGbData(data, offset);
             if (gbData != null)
@@ -217,6 +223,10 @@ public class OpenDroneIdDataManager {
         }
 
         return null;
+    }
+
+    private OpenDroneIdParser.GbData parseGbWithFallbackOffsets(byte[] data, int... preferredOffsets) {
+        return parseGbWithFallbackOffsets(data, true, preferredOffsets);
     }
 
     private OpenDroneIdParser.GbData parseGbFromBluetoothLegacyChunks(byte[] data,
@@ -281,9 +291,8 @@ public class OpenDroneIdDataManager {
             (data[1] & 0xFF) == 0x16 &&
             (data[2] & 0xFF) == 0xFA &&
             (data[3] & 0xFF) == 0xFF &&
-            (data[4] & 0xFF) == 0x0D &&
-            looksLikeGbPacketStart(data, 6)) {
-            return 6;
+            (data[4] & 0xFF) == 0x0D) {
+            return looksLikeGbPacketStart(data, 6) ? 6 : -1;
         }
 
         for (int offset = 0; offset <= data.length - GB_MIN_PACKET_LEN; offset++) {
@@ -495,12 +504,17 @@ public class OpenDroneIdDataManager {
 
         if (gbData.stationLocType != null)
             systemData.setOperatorLocationType(gbData.stationLocType);
-        if (gbData.stationLat != null)
+        systemData.setGbGroundStationPositionType(gbData.stationLocType);
+        if (gbData.stationLat != null && gbData.stationLon != null) {
             systemData.setOperatorLatitude(gbData.stationLat);
-        if (gbData.stationLon != null)
             systemData.setOperatorLongitude(gbData.stationLon);
+        } else {
+            systemData.setOperatorLatitude(0);
+            systemData.setOperatorLongitude(0);
+        }
         if (gbData.stationGeoAlt != null)
             systemData.setOperatorAltitudeGeo(gbData.stationGeoAlt);
+        systemData.setGbCoordinateSystem(gbData.coordinateSystem);
 
         systemData.setClassificationType(1);
         systemData.setGbOperationCategory(gbData.operationCategory);
