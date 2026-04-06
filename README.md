@@ -1,3 +1,6 @@
+# 使用说明
+如何环境ok的话，应该直接双击build_apk.bat就可以编译了。编译出的apk文件位于\Android\app\build\outputs\apk\debug文件夹下。
+
 # OpenDroneID Android receiver application
 
 This project provides the source codes for an example receiver implementation for OpenDroneID Bluetooth, WiFi NAN (Neighbor Aware Network) and WiFi Beacon signals for Android phones.
