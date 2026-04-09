@@ -67,6 +67,10 @@
         android:title="@string/wifi_beacon_scan_not_supported"
         app:showAsAction="never" />
     <item
+        android:id="@+id/open_source_licenses"
+        android:title="@string/open_source_licenses_title"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/version"
         android:title="@string/app_version"
         app:showAsAction="never" />

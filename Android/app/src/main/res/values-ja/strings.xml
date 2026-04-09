@@ -38,6 +38,9 @@
     <string name="Map_Type_Terrain">地形情報</string>
     <string name="Map_Type_Hybrid">ハイブリット</string>
     <string name="Map_Type_None">変更なし</string>
+    <string name="open_source_licenses_title">オープンソースライセンス</string>
+    <string name="open_source_licenses_description">このページでは、アプリ本体および第三者コンポーネントのオープンソースライセンスと帰属情報を表示します。</string>
+    <string name="open_source_licenses_load_failed">オープンソースライセンスファイルを読み込めませんでした。インストールパッケージに Legal_notices リソースが含まれているか確認してください。</string>
 
     <string name="copyright_osm">© 高德地図 (Gaode tile provider)</string>
 

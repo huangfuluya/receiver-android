@@ -32,6 +32,17 @@ OpenDroneIDシグナル仕様に合致するものがあれば、そのリモー
 ただし、タイル利用時はOpenStreetMapの利用ポリシーおよび帰属表示を順守してください：
 https://operations.osmfoundation.org/policies/tiles/
 
+## オープンソースライセンス / 帰属表示
+
+配布版（アプリストア公開版を含む）では、アプリ内の以下メニューから
+オープンソースライセンス表示を確認できます：
+
+**メニュー → Open Source Licenses**
+
+表示内容は、パッケージに同梱された
+`Legal_notices/Readme.txt`、`Legal_notices/Attributions.txt`、`Legal_notices/LICENSE-2.0.txt`
+を読み込んでいます。
+
 
 ## 送信デバイス
 

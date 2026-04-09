@@ -37,6 +37,9 @@
     <string name="Map_Type_Terrain">Terrain</string>
     <string name="Map_Type_Hybrid">Hybride</string>
     <string name="Map_Type_None">Aucune</string>
+    <string name="open_source_licenses_title">Licences open source</string>
+    <string name="open_source_licenses_description">Cette page affiche les licences open source et les informations d’attribution de l’application et des composants tiers.</string>
+    <string name="open_source_licenses_load_failed">Impossible de charger les fichiers de licence open source. Vérifiez que les ressources Legal_notices sont incluses dans le package d’installation.</string>
 
     <string name="copyright_osm">© Gaode map (tile provider)</string>
 

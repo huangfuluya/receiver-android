@@ -38,6 +38,14 @@ No AMap SDK key is required for this tile-map configuration.
 
 Please ensure your use of tile services complies with the provider's terms and local regulations.
 
+## Open Source Licenses / Attribution Notices
+
+For distribution builds (including app-store releases), in-app open-source notices are available from:
+
+**Menu → Open Source Licenses**
+
+The notice screen loads `Legal_notices/Readme.txt`, `Legal_notices/Attributions.txt`, and `Legal_notices/LICENSE-2.0.txt` from packaged assets.
+
 ## Transmitter Devices
 
 If you are looking for something to test the Receiver Application against, a list of Remote ID transmitter devices is available [here](transmitter-devices.md).

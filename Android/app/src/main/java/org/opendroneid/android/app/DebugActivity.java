@@ -210,6 +210,9 @@ public class DebugActivity extends AppCompatActivity {
                 message = getString(R.string.Logging_not_activated);
             showToast(message);
             return true;
+        } else if (id == R.id.open_source_licenses) {
+            startActivity(new Intent(this, OpenSourceNoticesActivity.class));
+            return true;
         }
         return false;
     }

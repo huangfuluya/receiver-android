@@ -46,6 +46,7 @@ android {
     sourceSets {
         main {
             res.srcDirs += ["$buildDir/generated/pogo_icon_res"]
+            assets.srcDirs += ["$rootDir/../Legal_notices"]
         }
     }
 }
