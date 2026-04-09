@@ -58,6 +58,9 @@ public class AircraftOsMapView extends Fragment {
     private static final double P_DEFAULT_LATITUDE = 39.9042;   // Beijing
     private static final double P_DEFAULT_LONGITUDE = 116.4074; // Beijing
     private static final double P_DEFAULT_ZOOM = 5.0;
+    private static final double PI = Math.PI;
+    private static final double GCJ02_A = 6378245.0;
+    private static final double GCJ02_EE = 0.00669342162296594323;
 
     private static final OnlineTileSourceBase GAODE_TILE_SOURCE = new OnlineTileSourceBase(
             "GAODE",
@@ -129,7 +132,7 @@ public class AircraftOsMapView extends Fragment {
                 if (observer == null) {
                     return;
                 }
-                GeoPoint gp = new GeoPoint(object.getLocation().getLatitude(), object.getLocation().getLongitude());
+                GeoPoint gp = toGaodeGeoPoint(object.getLocation().getLatitude(), object.getLocation().getLongitude());
                 Log.i(TAG, "centering on " + object + " at " + gp);
                 if (last != null && last.marker != null) {
                     last.marker.setAlpha(0.5f);
@@ -205,7 +208,7 @@ public class AircraftOsMapView extends Fragment {
 
         IMapController mapController = osvMap.getController();
         mapController.setZoom(P_DEFAULT_ZOOM);
-        GeoPoint centerPoint = new GeoPoint(P_DEFAULT_LATITUDE, P_DEFAULT_LONGITUDE);
+        GeoPoint centerPoint = toGaodeGeoPoint(P_DEFAULT_LATITUDE, P_DEFAULT_LONGITUDE);
         mapController.animateTo(centerPoint);
 
         setupModel();
@@ -219,6 +222,45 @@ public class AircraftOsMapView extends Fragment {
                 ActivityCompat.checkSelfPermission(getActivity(), Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             return;
         }
+    }
+
+    // The app renders on Gaode tiles (GCJ-02 based). Incoming RID coordinates are WGS-84/CGCS2000,
+    // so convert before plotting to keep overlays aligned with the map.
+    private static GeoPoint toGaodeGeoPoint(double latitude, double longitude) {
+        if (isOutOfChina(latitude, longitude)) {
+            return new GeoPoint(latitude, longitude);
+        }
+
+        double dLat = transformLat(longitude - 105.0, latitude - 35.0);
+        double dLon = transformLon(longitude - 105.0, latitude - 35.0);
+        double radLat = latitude / 180.0 * PI;
+        double magic = Math.sin(radLat);
+        magic = 1 - GCJ02_EE * magic * magic;
+        double sqrtMagic = Math.sqrt(magic);
+        dLat = (dLat * 180.0) / ((GCJ02_A * (1 - GCJ02_EE)) / (magic * sqrtMagic) * PI);
+        dLon = (dLon * 180.0) / (GCJ02_A / sqrtMagic * Math.cos(radLat) * PI);
+
+        return new GeoPoint(latitude + dLat, longitude + dLon);
+    }
+
+    private static boolean isOutOfChina(double latitude, double longitude) {
+        return longitude < 72.004 || longitude > 137.8347 || latitude < 0.8293 || latitude > 55.8271;
+    }
+
+    private static double transformLat(double x, double y) {
+        double ret = -100.0 + 2.0 * x + 3.0 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
+        ret += (20.0 * Math.sin(6.0 * x * PI) + 20.0 * Math.sin(2.0 * x * PI)) * 2.0 / 3.0;
+        ret += (20.0 * Math.sin(y * PI) + 40.0 * Math.sin(y / 3.0 * PI)) * 2.0 / 3.0;
+        ret += (160.0 * Math.sin(y / 12.0 * PI) + 320.0 * Math.sin(y * PI / 30.0)) * 2.0 / 3.0;
+        return ret;
+    }
+
+    private static double transformLon(double x, double y) {
+        double ret = 300.0 + x + 2.0 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x));
+        ret += (20.0 * Math.sin(6.0 * x * PI) + 20.0 * Math.sin(2.0 * x * PI)) * 2.0 / 3.0;
+        ret += (20.0 * Math.sin(x * PI) + 40.0 * Math.sin(x / 3.0 * PI)) * 2.0 / 3.0;
+        ret += (150.0 * Math.sin(x / 12.0 * PI) + 300.0 * Math.sin(x / 30.0 * PI)) * 2.0 / 3.0;
+        return ret;
     }
 
     class MapObserver implements Observer<LocationData> {
@@ -267,7 +309,7 @@ public class AircraftOsMapView extends Fragment {
                 if (sys.getOperatorLatitude() == 0.0 && sys.getOperatorLongitude() == 0.0) {
                     return;
                 }
-                GeoPoint geoPoint = new GeoPoint(sys.getOperatorLatitude(), sys.getOperatorLongitude());
+                GeoPoint geoPoint = toGaodeGeoPoint(sys.getOperatorLatitude(), sys.getOperatorLongitude());
                 if (markerPilot == null) {
                     String id = "ID missing";
                     if (aircraft.getIdentification1() != null) {
@@ -311,7 +353,7 @@ public class AircraftOsMapView extends Fragment {
             if (loc.getLatitude() == 0.0 && loc.getLongitude() == 0.0) {
                 return;
             }
-            GeoPoint geoPoint = new GeoPoint(loc.getLatitude(), loc.getLongitude());
+            GeoPoint geoPoint = toGaodeGeoPoint(loc.getLatitude(), loc.getLongitude());
             // make marker
             if (marker == null) {
                 String id = "ID missing";
