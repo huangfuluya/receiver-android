@@ -15,6 +15,7 @@ import android.Manifest;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.location.Location;
 import android.os.Bundle;
 import android.util.Log;
 import android.util.Pair;
@@ -45,6 +46,9 @@ import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.Marker;
 import org.osmdroid.views.overlay.Polyline;
 import org.osmdroid.views.overlay.compass.CompassOverlay;
+import org.osmdroid.views.overlay.mylocation.GpsMyLocationProvider;
+import org.osmdroid.views.overlay.mylocation.IMyLocationConsumer;
+import org.osmdroid.views.overlay.mylocation.IMyLocationProvider;
 import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay;
 
 import java.io.File;
@@ -196,7 +200,7 @@ public class AircraftOsMapView extends Fragment {
         osvMap.setUseDataConnection(true);
         osvMap.setMultiTouchControls(true);
 
-        MyLocationNewOverlay myLocationoverlay = new MyLocationNewOverlay(osvMap);
+        MyLocationNewOverlay myLocationoverlay = new MyLocationNewOverlay(new Gcj02LocationProvider(context), osvMap);
         myLocationoverlay.enableMyLocation();
         myLocationoverlay.disableFollowLocation();
         myLocationoverlay.setDrawAccuracyEnabled(true);
@@ -245,6 +249,49 @@ public class AircraftOsMapView extends Fragment {
 
     private static boolean isOutOfChina(double latitude, double longitude) {
         return longitude < 72.004 || longitude > 137.8347 || latitude < 0.8293 || latitude > 55.8271;
+    }
+
+    private static Location toGaodeLocation(@Nullable Location location) {
+        if (location == null) {
+            return null;
+        }
+        Location converted = new Location(location);
+        GeoPoint geoPoint = toGaodeGeoPoint(location.getLatitude(), location.getLongitude());
+        converted.setLatitude(geoPoint.getLatitude());
+        converted.setLongitude(geoPoint.getLongitude());
+        return converted;
+    }
+
+    private static class Gcj02LocationProvider implements IMyLocationProvider {
+        private final IMyLocationProvider delegate;
+
+        Gcj02LocationProvider(@NonNull Context context) {
+            delegate = new GpsMyLocationProvider(context);
+        }
+
+        @Override
+        public boolean startLocationProvider(IMyLocationConsumer myLocationConsumer) {
+            return delegate.startLocationProvider((location, source) -> {
+                if (myLocationConsumer != null) {
+                    myLocationConsumer.onLocationChanged(toGaodeLocation(location), Gcj02LocationProvider.this);
+                }
+            });
+        }
+
+        @Override
+        public void stopLocationProvider() {
+            delegate.stopLocationProvider();
+        }
+
+        @Override
+        public Location getLastKnownLocation() {
+            return toGaodeLocation(delegate.getLastKnownLocation());
+        }
+
+        @Override
+        public void destroy() {
+            delegate.destroy();
+        }
     }
 
     private static double transformLat(double x, double y) {

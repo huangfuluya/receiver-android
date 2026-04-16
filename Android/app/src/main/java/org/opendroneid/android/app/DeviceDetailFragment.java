@@ -24,6 +24,8 @@ import org.opendroneid.android.data.MessageData;
 
 public class DeviceDetailFragment extends DialogFragment {
 
+    private static final String UAS_PREFIX = "UAS";
+
     private TextView uniqueProductId;
     private TextView registrationMark;
     private TextView operationCategory;
@@ -89,6 +91,23 @@ public class DeviceDetailFragment extends DialogFragment {
         }
     }
 
+    private String formatRegistrationMark(String rawRegistrationMark) {
+        if (rawRegistrationMark == null) {
+            return getString(R.string.unknown);
+        }
+
+        String normalized = rawRegistrationMark.trim();
+        if (normalized.isEmpty()) {
+            return getString(R.string.unknown);
+        }
+
+        if (normalized.regionMatches(true, 0, UAS_PREFIX, 0, UAS_PREFIX.length())) {
+            return normalized;
+        }
+
+        return UAS_PREFIX + normalized;
+    }
+
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
@@ -119,7 +138,7 @@ public class DeviceDetailFragment extends DialogFragment {
                 return;
             }
             String value = operatorIdData.getOperatorIdAsString();
-            registrationMark.setText(value.isEmpty() ? getString(R.string.unknown) : value);
+            registrationMark.setText(formatRegistrationMark(value));
             updateUnixTimeMs(operatorIdData);
         });
 
